@@ -1,0 +1,77 @@
+<div class="chat-page" [class.terminal-mode]="projectId" *ngIf="!loading; else loadingTpl">
+  <section class="chat-area">
+    @if (!projectId) {
+      <div class="chat-list">
+        <div
+          class="chat-item"
+          *ngFor="let chat of chats"
+          [class.active]="chat.id === selectedChat?.id"
+          (click)="selectChat(chat)">
+          <div class="chat-title">{{ chatTitle(chat) }}</div>
+          <div class="chat-meta">
+            <span class="type-tag">{{ chat.type }}</span>
+            <span class="last-message" *ngIf="chat.lastMessage">{{ chat.lastMessage.content }}</span>
+          </div>
+          <div class="avatars">
+            <span
+              class="avatar"
+              *ngFor="let p of chat.participants"
+              [class.online]="p.isOnline"
+              [title]="onlineLabel(p)">
+              {{ friendlyName(p) | slice:0:2 | uppercase }}
+            </span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="chat-pane" *ngIf="selectedChat; else emptyChat">
+      <header class="chat-header">
+        <div class="title">💬 {{ chatTitle(selectedChat!) }}</div>
+        <div class="presence">
+          <span *ngFor="let p of selectedChat!.participants" class="presence-item">
+            <span class="dot" [class.online]="p.isOnline"></span>
+            {{ friendlyName(p) }}
+          </span>
+        </div>
+      </header>
+
+      <div class="messages" #messagesContainer>
+        <div
+          class="message"
+          *ngFor="let m of messages"
+          [class.mine]="m.senderId === currentUserId">
+          <div class="bubble">
+            <div class="meta">
+              <span class="sender">{{ resolveName(m.senderId) }}</span>
+              <span class="time">{{ m.createdAt | date:'short' }}</span>
+            </div>
+            <div class="content">{{ m.content }}</div>
+          </div>
+          <div class="avatar">
+            {{ resolveName(m.senderId) | slice:0:2 | uppercase }}
+          </div>
+        </div>
+      </div>
+
+      <form class="composer" (ngSubmit)="sendMessage()">
+        <input type="text" [(ngModel)]="newMessage" name="message" placeholder="Напишите сообщение..." />
+        <button type="submit">Отправить</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<ng-template #loadingTpl>
+  <div class="loading">Загрузка чата...</div>
+</ng-template>
+
+<ng-template #emptyChat>
+  <div class="empty">
+    @if (!projectId) {
+      Нет чатов. Выберите друга слева или введите имя в поиске.
+    } @else {
+      Чат проекта загружается...
+    }
+  </div>
+</ng-template>

@@ -1,0 +1,130 @@
+<div class="project-runner">
+  <div class="runner-header">
+    <h2>🚀 Запуск проекта</h2>
+    <div class="runner-actions">
+      <button 
+        class="btn btn-primary" 
+        [disabled]="isRunning()"
+        (click)="runProject()">
+        {{ isRunning() ? '⏳ Выполняется...' : '▶️ Запустить' }}
+      </button>
+      @if (isRunning()) {
+        <button 
+          class="btn btn-secondary" 
+          (click)="stopExecution()">
+          ⏹️ Остановить
+        </button>
+      }
+      <button 
+        class="btn btn-secondary" 
+        (click)="clearLogs()"
+        [disabled]="isRunning()">
+        🗑️ Очистить
+      </button>
+    </div>
+  </div>
+
+  <!-- Настройки запуска -->
+  <div class="runner-settings">
+    <h3>Настройки</h3>
+    <div class="settings-grid">
+      <div class="setting-item">
+        <label>Точка входа (Entry Point):</label>
+        <input 
+          type="text" 
+          [value]="entryPoint()"
+          (input)="entryPoint.set($any($event.target).value)"
+          placeholder="index.js, main.py, Program.cs..."
+          class="input-field">
+      </div>
+
+      <div class="setting-item">
+        <label>Таймаут (секунды):</label>
+        <input 
+          type="number" 
+          [value]="timeoutSeconds()"
+          (input)="timeoutSeconds.set(+$any($event.target).value)"
+          min="1"
+          max="300"
+          class="input-field">
+      </div>
+
+      <div class="setting-item">
+        <label>CPU лимит:</label>
+        <input 
+          type="text" 
+          [value]="resourceLimits().cpu"
+          (input)="updateCpuLimit($any($event.target).value)"
+          placeholder="500m, 1, 2"
+          class="input-field">
+      </div>
+
+      <div class="setting-item">
+        <label>Память:</label>
+        <input 
+          type="text" 
+          [value]="resourceLimits().memory"
+          (input)="updateMemoryLimit($any($event.target).value)"
+          placeholder="512Mi, 1Gi, 2Gi"
+          class="input-field">
+      </div>
+    </div>
+  </div>
+
+  <!-- Статус выполнения -->
+  @if (currentJob()) {
+    <div class="execution-status">
+      <div class="status-info">
+        <span class="status-badge" [class]="getStatusBadgeClass(currentJob()!.status)">
+          {{ getStatusText(currentJob()!.status) }}
+        </span>
+        @if (executionTime() > 0) {
+          <span class="execution-time">⏱️ {{ executionTime() }}с</span>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Логи в реальном времени -->
+  @if (logs().length > 0 || isRunning()) {
+    <div class="logs-container">
+      <h3>📋 Логи выполнения</h3>
+      <div class="logs-output">
+        @for (log of logs(); track $index) {
+          <div class="log-line">{{ log }}</div>
+        }
+        @if (isRunning()) {
+          <div class="log-line log-running">⏳ Выполняется...</div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Результат выполнения -->
+  @if (output() || error()) {
+    <div class="execution-result">
+      @if (output()) {
+        <div class="result-section">
+          <h3>✅ Вывод (stdout)</h3>
+          <pre class="output-content">{{ output() }}</pre>
+        </div>
+      }
+      
+      @if (error()) {
+        <div class="result-section">
+          <h3>❌ Ошибки (stderr)</h3>
+          <pre class="error-content">{{ error() }}</pre>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Пустое состояние -->
+  @if (!currentJob() && !isRunning()) {
+    <div class="empty-state">
+      <p>Нажмите "Запустить" чтобы выполнить проект</p>
+      <p class="hint">Проект будет запущен в изолированном контейнере Kubernetes</p>
+    </div>
+  }
+</div>
+

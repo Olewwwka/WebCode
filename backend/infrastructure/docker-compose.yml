@@ -1,0 +1,94 @@
+services:
+  # PostgreSQL для IdentityService
+  postgres:
+    image: postgres:15-alpine
+    container_name: identity-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: IdentityDB
+      POSTGRES_USER: identity_admin
+      POSTGRES_PASSWORD: identity_password
+    ports:
+      - "5434:5432"
+    volumes:
+      - identity-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U identity_admin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - identity-net
+      - devcloud-network
+
+  # PostgreSQL для ProjectService
+  postgres-projectservice:
+    image: postgres:16-alpine
+    container_name: projectservice-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: projectservice_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_projectservice_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - devcloud-network
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: devcloud-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"   
+      - "15672:15672" 
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - devcloud-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: devcloud-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - devcloud-network
+
+volumes:
+  identity-db-data:
+    driver: local
+  postgres_projectservice_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  identity-net:
+    driver: bridge
+  devcloud-network:
+    driver: bridge
+

@@ -1,0 +1,17 @@
+<header class="header" *ngIf="isAuthenticated()">
+  <div class="header-content">
+    <div class="header-left">
+      <h1 class="logo">WebCode</h1>
+    </div>
+    <div class="header-right">
+      <a routerLink="/profile" class="avatar-link">
+        <div class="avatar">
+          <span class="avatar-initials">{{ getInitials() }}</span>
+        </div>
+      </a>
+      <button class="logout-btn" (click)="logout()">
+        Выйти
+      </button>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,94 @@
+@if (isModalOpen()) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2 class="modal-title">Создать проект</h2>
+        <button class="close-button" (click)="closeModal()">×</button>
+      </div>
+
+      <form [formGroup]="createForm" (ngSubmit)="onSubmit()" class="create-form">
+        <div class="form-group">
+          <label>Название проекта *</label>
+          <input
+            type="text"
+            formControlName="name"
+            placeholder="Введите название проекта"
+            class="form-control"
+            [class.invalid]="name?.invalid && name?.touched"
+          />
+          @if (name?.invalid && name?.touched) {
+            <div class="error-text">
+              @if (name?.errors?.['required']) {
+                Название обязательно
+              }
+              @if (name?.errors?.['minlength']) {
+                Минимум 2 символа
+              }
+            </div>
+          }
+        </div>
+
+        <div class="form-group">
+          <label>Описание</label>
+          <textarea
+            formControlName="description"
+            placeholder="Описание проекта (необязательно)"
+            class="form-control textarea"
+            rows="4"
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Язык программирования *</label>
+          <select
+            formControlName="language"
+            class="form-control"
+            [class.invalid]="language?.invalid && language?.touched"
+          >
+            @for (lang of languages; track lang.value) {
+              <option [value]="lang.value">{{ lang.label }}</option>
+            }
+          </select>
+          @if (language?.invalid && language?.touched) {
+            <div class="error-text">Выберите язык программирования</div>
+          }
+        </div>
+
+        <div class="form-group checkbox-group">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              formControlName="isPublic"
+              class="checkbox"
+            />
+            <span>Публичный проект</span>
+          </label>
+          <p class="checkbox-hint">Публичные проекты видны всем пользователям</p>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="closeModal()"
+            [disabled]="isLoading()"
+          >
+            Отмена
+          </button>
+          <button
+            type="submit"
+            class="submit-button"
+            [disabled]="isLoading() || createForm.invalid"
+          >
+            @if (isLoading()) {
+              Создание...
+            } @else {
+              Создать проект
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+

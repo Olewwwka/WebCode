@@ -1,0 +1,416 @@
+<div class="project-details-container">
+  @if (isLoading()) {
+    <div class="loading">Загрузка...</div>
+  }   @else if (project()) {
+    @if (canViewProject()) {
+      <!-- Вкладки -->
+      <div class="tabs-container">
+        <div class="tabs-left">
+          <button 
+            class="tab-button" 
+            [class.active]="activeTab() === 'info'"
+            (click)="activeTab.set('info')">
+            📋 Информация
+          </button>
+          @if (isMember()) {
+            <button 
+              class="tab-button" 
+              [class.active]="activeTab() === 'files'"
+              (click)="activeTab.set('files')">
+              📁 Файлы
+            </button>
+          }
+        </div>
+        <div class="tabs-right">
+          <!-- Виджет участников проекта -->
+          @if (isLoadingMembers()) {
+            <div class="loading-avatars">Загрузка...</div>
+          } @else if (members().length) {
+            <div class="collab-widget">
+              @for (member of members(); track member.id) {
+                @let avatarUrl = getMemberAvatarUrl(member.userId);
+                @let memberInfo = membersInfo().get(member.userId);
+                <div 
+                  class="collab-avatar"
+                  [style.border-color]="pickColor(member.userId)"
+                  [title]="memberInfo?.name || 'ID: ' + member.userId">
+                  @if (avatarUrl) {
+                    <img [src]="avatarUrl" [alt]="memberInfo?.name" class="collab-avatar-img">
+                  } @else {
+                    <span>{{ memberInfo ? getInitials(memberInfo.name) : '?' }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Содержимое вкладок -->
+      <div class="tab-content">
+        @if (activeTab() === 'info') {
+          <div class="project-content">
+            <!-- Заголовок проекта -->
+            <div class="project-header-inline">
+              <div class="project-title-section">
+                <h1>{{ project()!.name }}</h1>
+                <div class="project-meta">
+                  <span class="language-badge">{{ getLanguageName(project()!.language) }}</span>
+                  @if (project()!.isPublic) {
+                    <span class="public-badge">Публичный</span>
+                  } @else {
+                    <span class="private-badge">Приватный</span>
+                  }
+                </div>
+              </div>
+              <div class="project-actions">
+                @if (canManageMembers()) {
+                  <button class="btn btn-primary" (click)="editProject()">Редактировать</button>
+                  @if (isOwner()) {
+                    <button class="btn btn-danger" (click)="deleteProject()" [disabled]="isDeleting()">
+                      {{ isDeleting() ? 'Удаление...' : 'Удалить' }}
+                    </button>
+                  }
+                }
+                @if (isMember() && !isOwner()) {
+                  <button class="btn btn-danger" (click)="leaveProject()">
+                    Покинуть проект
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="project-layout">
+              <!-- Левая колонка: Участники -->
+              <div class="members-column">
+                <div class="members-section">
+                  <div class="section-header">
+                    <h2>Участники</h2>
+                    <div class="section-actions">
+                      @if (canManageMembers()) {
+                        <button class="btn btn-sm btn-secondary" (click)="openNotificationModal()" title="Отправить уведомление всем участникам">
+                          📢
+                        </button>
+                        <button class="btn btn-sm btn-primary" (click)="openAddMemberForm()">
+                          + Пригласить
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  @if (showAddMemberForm()) {
+                    <div class="add-member-form">
+                      <div class="form-group">
+                        <label>Поиск пользователя</label>
+                        <div class="search-container">
+                          <input
+                            type="text"
+                            [value]="searchQuery()"
+                            (input)="onSearchChange($any($event.target).value)"
+                            class="form-control"
+                            placeholder="Введите имя или email..."
+                            [disabled]="!!selectedUser()"
+                          />
+                          @if (selectedUser()) {
+                            <div class="selected-user">
+                              <div class="user-avatar-small">
+                                @if (getAvatarUrl(selectedUser()!.photoPath)) {
+                                  <img [src]="getAvatarUrl(selectedUser()!.photoPath)" [alt]="selectedUser()!.name" />
+                                } @else {
+                                  <span class="avatar-initials">{{ getInitials(selectedUser()!.name) }}</span>
+                                }
+                              </div>
+                              <span class="user-name">{{ selectedUser()!.name }}</span>
+                              <button class="btn-clear" (click)="clearSelection()">×</button>
+                            </div>
+                          }
+                          @if (isSearching()) {
+                            <div class="search-loading">Поиск...</div>
+                          }
+                          @if (searchResults().length > 0 && !selectedUser()) {
+                            <div class="search-results-dropdown">
+                              @for (user of searchResults(); track user.id) {
+                                <div class="search-result-item" (click)="selectUser(user)">
+                                  <div class="user-avatar-small">
+                                    @if (getAvatarUrl(user.photoPath)) {
+                                      <img [src]="getAvatarUrl(user.photoPath)" [alt]="user.name" />
+                                    } @else {
+                                      <span class="avatar-initials">{{ getInitials(user.name) }}</span>
+                                    }
+                                  </div>
+                                  <div class="user-info-small">
+                                    <div class="user-name">{{ user.name }}</div>
+                                    <div class="user-status-small" [class.online]="user.isOnline">
+                                      {{ user.isOnline ? 'В сети' : 'Не в сети' }}
+                                    </div>
+                                  </div>
+                                </div>
+                              }
+                            </div>
+                          }
+                        </div>
+                      </div>
+                      <div class="form-group">
+                        <label>Роль</label>
+                        <select 
+                          [ngModel]="newMemberRole()" 
+                          (ngModelChange)="newMemberRole.set($event)"
+                          class="form-control"
+                        >
+                          @for (role of availableRoles; track role) {
+                            <option [value]="role">{{ getRoleName(role) }}</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="form-actions">
+                        <button class="btn btn-secondary" (click)="cancelAddMember()">Отмена</button>
+                        <button 
+                          class="btn btn-primary" 
+                          (click)="addMember()"
+                          [disabled]="!selectedUser()"
+                        >
+                          Отправить приглашение
+                        </button>
+                      </div>
+                    </div>
+                  }
+
+                  @if (isLoadingMembers()) {
+                    <div class="loading-members">Загрузка участников...</div>
+                  } @else if (members().length === 0) {
+                    <div class="empty-members">Участники отсутствуют</div>
+                  } @else {
+                    <div class="members-list">
+                      @for (member of members(); track member.id) {
+                        <div class="member-card">
+                          <div class="member-info">
+                            <div class="member-id">ID: {{ member.userId }}</div>
+                            <div class="member-role">{{ getRoleName(member.role) }}</div>
+                            <div class="member-permissions">
+                              <span class="permissions-label">Права:</span>
+                              <span class="permissions-value">
+                                {{ getPermissionNames(member.permissions).join(', ') || 'Нет прав' }}
+                              </span>
+                            </div>
+                            <div class="member-joined">Присоединился: {{ formatDate(member.joinedAt) }}</div>
+                          </div>
+                          @if (canManageMembers() && member.userId !== project()!.ownerId) {
+                            <div class="member-actions">
+                              @if (isOwner()) {
+                                <select
+                                  [ngModel]="member.role"
+                                  (ngModelChange)="changeMemberRole(member, $event)"
+                                  class="role-select"
+                                >
+                                  @for (role of availableRoles; track role) {
+                                    <option [value]="role">{{ getRoleName(role) }}</option>
+                                  }
+                                </select>
+                              } @else {
+                                <div class="member-role-display">{{ getRoleName(member.role) }}</div>
+                              }
+                              @if (member.userId !== getCurrentUserId()) {
+                                <button
+                                  class="btn btn-sm btn-danger"
+                                  (click)="removeMember(member.userId)"
+                                >
+                                  Удалить
+                                </button>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+              
+              <!-- Правая колонка: Основная информация -->
+              <div class="info-column">
+                <div class="project-info">
+                  <div class="info-section">
+                    <h2>Описание</h2>
+                    <p>{{ project()!.description || 'Описание отсутствует' }}</p>
+                  </div>
+
+                  <div class="info-section">
+                    <h2>Информация</h2>
+                    <div class="info-grid">
+                      <div class="info-item">
+                        <span class="info-label">Создан:</span>
+                        <span class="info-value">{{ formatDate(project()!.createdAt) }}</span>
+                      </div>
+                      <div class="info-item">
+                        <span class="info-label">Обновлен:</span>
+                        <span class="info-value">{{ formatDate(project()!.updatedAt) }}</span>
+                      </div>
+                      <div class="info-item">
+                        <span class="info-label">Язык:</span>
+                        <span class="info-value">{{ getLanguageName(project()!.language) }}</span>
+                      </div>
+                      <div class="info-item">
+                        <span class="info-label">Видимость:</span>
+                        <span class="info-value">{{ project()!.isPublic ? 'Публичный' : 'Приватный' }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  @if (canManageMembers()) {
+                    <div class="info-section">
+                      <div class="section-header">
+                        <h2>Приглашения</h2>
+                      </div>
+
+                      @if (isLoadingInvites()) {
+                        <div class="loading-members">Загрузка приглашений...</div>
+                      } @else if (outgoingInvites().length === 0) {
+                        <div class="empty-members">Нет отправленных приглашений</div>
+                      } @else {
+                        <div class="members-list">
+                          @for (invite of getPaginatedInvites(); track invite.id) {
+                            <div class="member-card">
+                              <div class="member-info">
+                                <div class="member-id">ID пользователя: {{ invite.inviteeId || 'Не указан' }}</div>
+                                <div class="member-role">Статус: {{ getInviteStatusName(invite.status) }}</div>
+                                <div class="member-joined">Отправлено: {{ formatDate(invite.sentAt) }}</div>
+                                @if (invite.expiresAt) {
+                                  <div class="member-joined">Истекает: {{ formatDate(invite.expiresAt) }}</div>
+                                }
+                              </div>
+                              @if (invite.status === 1) {
+                                <div class="member-actions">
+                                  <button
+                                    class="btn btn-sm btn-danger"
+                                    (click)="cancelInviteById(invite.id)"
+                                  >
+                                    Отменить
+                                  </button>
+                                </div>
+                              }
+                            </div>
+                          }
+                        </div>
+                        @if (hasMoreInvites()) {
+                          <div class="pagination-controls">
+                            <button 
+                              class="btn btn-sm btn-secondary"
+                              (click)="loadMoreInvites()"
+                              [disabled]="isLoadingInvites()"
+                            >
+                              {{ isLoadingInvites() ? 'Загрузка...' : 'Загрузить еще' }}
+                            </button>
+                            <span class="pagination-info">
+                              Показано {{ getPaginatedInvites().length }} из {{ outgoingInvites().length }}
+                            </span>
+                          </div>
+                        }
+                      }
+                    </div>
+                  }
+
+                  <div class="info-section">
+                    <h2>История</h2>
+                    @if (isLoadingHistory()) {
+                      <div class="loading-members">Загрузка истории...</div>
+                    } @else if (history().length === 0) {
+                      <div class="empty-members">История пуста</div>
+                    } @else {
+                      <div class="history-list">
+                        @for (item of getPaginatedHistory(); track item.id) {
+                          <div class="history-item">
+                            <div class="history-action">{{ getHistoryActionName(item.action) }}</div>
+                            <div class="history-time">{{ formatDate(item.createdAt) }}</div>
+                            @if (item.details) {
+                              <div class="history-details">
+                                {{ item.details }}
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                      @if (hasMoreHistory()) {
+                        <div class="pagination-controls">
+                          <button 
+                            class="btn btn-sm btn-secondary"
+                            (click)="loadMoreHistory()"
+                            [disabled]="isLoadingHistory()"
+                          >
+                            {{ isLoadingHistory() ? 'Загрузка...' : 'Загрузить еще' }}
+                          </button>
+                          <span class="pagination-info">
+                            Показано {{ getPaginatedHistory().length }} из {{ history().length }}
+                          </span>
+                        </div>
+                      }
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (activeTab() === 'files' && isMember()) {
+          <app-project-files-explorer
+            [projectId]="projectId"
+            [projectLanguage]="project()!.language"
+            [canUpload]="isAdmin() || isOwner()"
+            [canDelete]="isAdmin() || isOwner()"
+            [canCreate]="isAdmin() || isOwner()">
+          </app-project-files-explorer>
+        }
+      </div>
+    }
+  } @else {
+    <div class="error">Проект не найден</div>
+  }
+</div>
+
+<!-- Модальное окно отправки уведомления -->
+@if (showNotificationModal()) {
+  <div class="modal-overlay" (click)="closeNotificationModal()">
+    <div class="modal-content notification-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>📢 Отправить уведомление участникам</h3>
+        <button class="modal-close" (click)="closeNotificationModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="notificationTitle">Заголовок</label>
+          <input
+            type="text"
+            id="notificationTitle"
+            class="form-control"
+            [(ngModel)]="notificationTitle"
+            placeholder="Введите заголовок..."
+            maxlength="200"
+          />
+        </div>
+        <div class="form-group">
+          <label for="notificationMessage">Сообщение</label>
+          <textarea
+            id="notificationMessage"
+            class="form-control"
+            [(ngModel)]="notificationMessage"
+            placeholder="Введите текст сообщения..."
+            rows="4"
+            maxlength="2000"
+          ></textarea>
+        </div>
+        <p class="notification-hint">
+          Уведомление будет отправлено всем участникам проекта ({{ members().length }} чел.)
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeNotificationModal()">Отмена</button>
+        <button 
+          class="btn btn-primary" 
+          (click)="sendNotification()"
+          [disabled]="isSendingNotification() || !notificationTitle.trim() || !notificationMessage.trim()">
+          {{ isSendingNotification() ? 'Отправка...' : 'Отправить' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

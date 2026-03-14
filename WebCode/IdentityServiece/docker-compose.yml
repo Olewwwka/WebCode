@@ -1,0 +1,34 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: identity-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: IdentityDB
+      POSTGRES_USER: identity_admin
+      POSTGRES_PASSWORD: identity_password
+    ports:
+      - "5434:5432"
+    volumes:
+      - identity-db-data:/var/lib/postgresql/data
+    networks:
+      - identity-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: identity-redis
+    restart: always
+    command: ["redis-server", "--requirepass", "identity_password"]
+    ports:
+      - "6379:6379"
+    networks:
+      - identity-net
+
+volumes:
+  identity-db-data:
+
+networks:
+  identity-net:
+    driver: bridge

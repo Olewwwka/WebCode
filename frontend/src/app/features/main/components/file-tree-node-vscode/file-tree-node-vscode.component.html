@@ -1,0 +1,72 @@
+<div 
+  class="tree-node"
+  [style.padding-left.px]="level * 16"
+  (mouseenter)="isHovered.set(true)"
+  (mouseleave)="isHovered.set(false)">
+  
+  <div class="presence-stripes" *ngIf="presence().length">
+    <span 
+      class="presence-bar" 
+      *ngFor="let p of presence()"
+      [style.background]="p.color">
+    </span>
+  </div>
+  
+  <div 
+    class="node-content"
+    [class.has-children]="hasChildren()"
+    [class.expanded]="expanded()"
+    [attr.title]="presence().length ? presenceTooltip() : node.filePath"
+    (click)="hasChildren() ? toggleExpand() : selectFile()"
+    (contextmenu)="onRightClick($event)">
+    
+    <!-- Иконка раскрытия/сворачивания для папок -->
+    <span 
+      class="expand-icon" 
+      *ngIf="hasChildren()"
+      (click)="toggleExpand(); $event.stopPropagation()">
+      <span class="chevron" [class.expanded]="expanded()">▶</span>
+    </span>
+    <span class="expand-spacer" *ngIf="!hasChildren()"></span>
+    
+    <!-- Иконка файла/папки -->
+    <span class="file-icon">
+      @if (hasChildren()) {
+        <span class="folder-icon">📁</span>
+      } @else {
+        <span>{{ getFileIcon(node.fileName) }}</span>
+      }
+    </span>
+    
+    <!-- Имя файла -->
+    <span class="file-name" [title]="node.filePath">
+      {{ node.fileName }}
+    </span>
+
+    <!-- Размер файла (только для файлов) -->
+    @if (!hasChildren()) {
+      <span class="file-size">{{ formatFileSize(node.fileSize) }}</span>
+    }
+    
+  </div>
+  
+  <!-- Дочерные элементы -->
+  @if (expanded() && hasChildren()) {
+    <div class="children">
+      <app-file-tree-node-vscode
+        *ngFor="let child of node.children"
+        [node]="child"
+        [projectId]="projectId"
+        [canDelete]="canDelete"
+        [canCreate]="canCreate"
+        [level]="level + 1"
+        [presenceByFile]="presenceByFile"
+        (fileDeleted)="fileDeleted.emit()"
+        (createFile)="createFile.emit($event)"
+        (fileSelected)="fileSelected.emit($event)"
+        (contextMenu)="contextMenu.emit($event)">
+      </app-file-tree-node-vscode>
+    </div>
+  }
+</div>
+

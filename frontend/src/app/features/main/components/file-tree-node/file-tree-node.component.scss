@@ -1,0 +1,87 @@
+.tree-node {
+  margin: 0.25rem 0;
+}
+
+.node-content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-radius: 4px;
+  transition: background 0.2s;
+  
+  &:hover {
+    background: #f8f9fa;
+  }
+  
+  &.has-children {
+    cursor: pointer;
+  }
+}
+
+.expand-icon,
+.file-icon {
+  font-size: 1.2rem;
+  width: 1.5rem;
+  text-align: center;
+}
+
+.file-name {
+  flex: 1;
+  cursor: pointer;
+  font-weight: 500;
+  
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.file-size {
+  color: #666;
+  font-size: 0.875rem;
+  min-width: 80px;
+  text-align: right;
+}
+
+.node-actions {
+  display: flex;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.node-content:hover .node-actions {
+  opacity: 1;
+}
+
+.btn-download,
+.btn-delete {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #ddd;
+  background: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+  
+  &:hover {
+    background: #f5f5f5;
+  }
+}
+
+.btn-delete {
+  color: #dc3545;
+  border-color: #dc3545;
+  
+  &:hover {
+    background: #dc3545;
+    color: #fff;
+  }
+}
+
+.children {
+  margin-left: 1rem;
+  border-left: 1px solid #e9ecef;
+  padding-left: 0.5rem;
+}
+

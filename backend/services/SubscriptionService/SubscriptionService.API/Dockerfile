@@ -1,0 +1,27 @@
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+WORKDIR /app
+
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+COPY ["services/SubscriptionService/SubscriptionService.API/SubscriptionService.API.csproj", "services/SubscriptionService/SubscriptionService.API/"]
+COPY ["services/SubscriptionService/SubscriptionService.Application/SubscriptionService.Application.csproj", "services/SubscriptionService/SubscriptionService.Application/"]
+COPY ["services/SubscriptionService/SubscriptionService.Infrastructure/SubscriptionService.Infrastructure.csproj", "services/SubscriptionService/SubscriptionService.Infrastructure/"]
+COPY ["services/SubscriptionService/SubscriptionService.Core/SubscriptionService.Core.csproj", "services/SubscriptionService/SubscriptionService.Core/"]
+COPY ["shared/Shared.Contracts/Shared.Contracts.csproj", "shared/Shared.Contracts/"]
+COPY ["shared/Shared.Infrastructure/Shared.Infrastructure.csproj", "shared/Shared.Infrastructure/"]
+COPY ["shared/Shared.Core/Shared.Core.csproj", "shared/Shared.Core/"]
+
+RUN dotnet restore "services/SubscriptionService/SubscriptionService.API/SubscriptionService.API.csproj"
+
+COPY . .
+WORKDIR "/src/services/SubscriptionService/SubscriptionService.API"
+RUN dotnet build "SubscriptionService.API.csproj" -c Release -o /app/build
+
+FROM build AS publish
+RUN dotnet publish "SubscriptionService.API.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+FROM base AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
+ENTRYPOINT ["dotnet", "SubscriptionService.API.dll"]

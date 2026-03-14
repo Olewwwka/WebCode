@@ -1,0 +1,17 @@
+:host {
+    display: block;
+    width: 100%;
+    min-height: 100vh;
+    background-color: #000000 !important;
+  }
+  
+  .app-container {
+    width: 100%;
+    min-height: 100vh;
+    background-color: #000000 !important;
+  }
+  
+  .main-content {
+    padding-top: 60px; 
+    min-height: calc(100vh - 60px);
+  }

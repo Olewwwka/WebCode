@@ -1,0 +1,51 @@
+<aside class="project-search">
+  <div class="project-search-header">
+    <h2 class="project-search-title">Поиск проектов</h2>
+  </div>
+
+  <div class="search-input-container">
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Поиск по названию..."
+      [value]="searchQuery()"
+      (input)="onSearchChange($any($event.target).value)"
+    />
+  </div>
+
+  <div class="projects-list-content">
+    @if (isLoading()) {
+      <div class="loading">Загрузка...</div>
+    } @else {
+      @if (projects().length === 0) {
+        <div class="empty-state">
+          @if (searchQuery().trim().length > 0) {
+            Проекты не найдены
+          } @else {
+            Нет проектов
+          }
+        </div>
+      } @else {
+        @for (project of projects(); track project.id) {
+          <div class="project-item" (click)="openProject(project.id)">
+            <div class="project-info">
+              <div class="project-name">{{ project.name }}</div>
+              @if (project.description) {
+                <div class="project-description">{{ project.description }}</div>
+              }
+              <div class="project-meta">
+                <span class="project-language">{{ getLanguageName(project.language) }}</span>
+                @if (project.isPublic) {
+                  <span class="project-badge public">Публичный</span>
+                } @else {
+                  <span class="project-badge private">Приватный</span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      }
+    }
+  </div>
+</aside>
+

@@ -1,0 +1,31 @@
+.home-container {
+    min-height: calc(100vh - 60px);
+    display: flex;
+    position: relative;
+    background-color: #000000;
+    color: #ffffff;
+    padding: 2rem;
+    padding-right: 340px;
+  }
+  
+  .home-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  
+  .home-main {
+    max-width: 800px;
+  }
+  
+  h1 {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+  }
+  
+  p {
+    font-size: 1.25rem;
+    color: rgba(255, 255, 255, 0.7);
+  }

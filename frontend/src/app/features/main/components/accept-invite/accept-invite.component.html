@@ -1,0 +1,56 @@
+<div class="accept-invite-container">
+  <div class="accept-invite-card">
+    <h1>Приглашение в проект</h1>
+    
+    @if (isLoading) {
+      <div class="loading">Загрузка информации...</div>
+    } @else {
+      <div class="invite-content">
+        <p class="invite-message">
+          Вас пригласили присоединиться к проекту.
+        </p>
+
+        @if (project) {
+          <div class="project-info">
+            <h2>{{ project.name }}</h2>
+            <p>{{ project.description || 'Описание отсутствует' }}</p>
+          </div>
+        }
+
+        <div class="invite-actions">
+          <button 
+            class="btn btn-primary" 
+            (click)="acceptInvite()"
+            [disabled]="isAccepting || !token"
+          >
+            {{ isAccepting ? 'Принятие...' : 'Принять приглашение' }}
+          </button>
+          <button 
+            class="btn btn-secondary" 
+            (click)="declineInvite()"
+            [disabled]="isAccepting"
+          >
+            Отклонить
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

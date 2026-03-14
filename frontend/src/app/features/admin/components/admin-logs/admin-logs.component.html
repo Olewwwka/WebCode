@@ -1,0 +1,125 @@
+<div class="admin-page">
+  <h1>Логи выполнения</h1>
+
+  <div class="stats">
+    <span>Всего заданий: {{ totalCount }}</span>
+  </div>
+
+  <div class="table-container" *ngIf="!loading">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Язык</th>
+          <th>Статус</th>
+          <th>Exit Code</th>
+          <th>K8s Job</th>
+          <th>Создан</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let job of jobs">
+          <td class="job-id">{{ job.id.substring(0, 8) }}...</td>
+          <td>
+            <span class="language-badge">
+              {{ getLanguageIcon(job.language) }} {{ job.language }}
+            </span>
+          </td>
+          <td>
+            <span class="status-badge" [class]="getStatusClass(job.status)">
+              {{ job.status }}
+            </span>
+          </td>
+          <td>
+            <span class="exit-code" [class.error]="job.exitCode !== 0">
+              {{ job.exitCode ?? '-' }}
+            </span>
+          </td>
+          <td class="k8s-name">{{ job.kubernetesJobName || '-' }}</td>
+          <td>{{ formatDate(job.createdAt) }}</td>
+          <td>
+            <div class="actions">
+              <button class="btn-action" (click)="openLogsModal(job)" title="Просмотр логов">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+              </button>
+              <button 
+                class="btn-action danger" 
+                (click)="deleteK8sJob(job)" 
+                [disabled]="!job.kubernetesJobName"
+                title="Удалить K8s Job">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="loading" *ngIf="loading">Загрузка...</div>
+
+  <div class="pagination" *ngIf="totalPages > 1">
+    <button (click)="prevPage()" [disabled]="page === 1">← Назад</button>
+    <span>Страница {{ page }} из {{ totalPages }}</span>
+    <button (click)="nextPage()" [disabled]="page === totalPages">Вперёд →</button>
+  </div>
+</div>
+
+<!-- Logs Modal -->
+<div class="modal-overlay" *ngIf="showLogsModal" (click)="closeLogsModal()">
+  <div class="modal logs-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Логи задания</h2>
+      <button class="close-btn" (click)="closeLogsModal()">×</button>
+    </div>
+    
+    <div class="job-info" *ngIf="selectedJob">
+      <div class="info-row">
+        <span class="label">Job ID:</span>
+        <span class="value">{{ selectedJob.id }}</span>
+      </div>
+      <div class="info-row">
+        <span class="label">K8s Job:</span>
+        <span class="value">{{ selectedJob.kubernetesJobName || '-' }}</span>
+      </div>
+      <div class="info-row">
+        <span class="label">Статус:</span>
+        <span class="status-badge" [class]="getStatusClass(selectedJob.status)">
+          {{ selectedJob.status }}
+        </span>
+      </div>
+    </div>
+
+    <div class="logs-loading" *ngIf="logsLoading">Загрузка логов...</div>
+
+    <div class="logs-content" *ngIf="!logsLoading && jobLogs">
+      <div class="log-section" *ngIf="jobLogs.output">
+        <h3>Output</h3>
+        <pre class="log-output">{{ jobLogs.output }}</pre>
+      </div>
+
+      <div class="log-section error" *ngIf="jobLogs.errorOutput">
+        <h3>Error Output</h3>
+        <pre class="log-output">{{ jobLogs.errorOutput }}</pre>
+      </div>
+
+      <div class="log-section" *ngIf="jobLogs.containerLogs?.length">
+        <h3>Container Logs</h3>
+        <pre class="log-output container-logs">{{ jobLogs.containerLogs.join('\n') }}</pre>
+      </div>
+
+      <div class="no-logs" *ngIf="!jobLogs.output && !jobLogs.errorOutput && !jobLogs.containerLogs?.length">
+        Логи отсутствуют
+      </div>
+    </div>
+  </div>
+</div>

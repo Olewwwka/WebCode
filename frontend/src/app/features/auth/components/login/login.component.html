@@ -1,0 +1,68 @@
+<app-falling-letters></app-falling-letters>
+
+
+<div class="login-container">
+    <div class="login-card">
+      <h1 class="login-title">Вход</h1>
+  
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+        <div class="form-group">
+          <label>Email</label>
+          <input
+            type="email"
+            formControlName="email"
+            placeholder="your@email.com"
+            class="form-control"
+            [class.invalid]="email?.invalid && email?.touched"
+          />
+          @if (email?.invalid && email?.touched) {
+            <div class="error-text">
+              @if (email?.errors?.['required']) {
+                Email обязателен
+              }
+              @if (email?.errors?.['email']) {
+                Введите корректный email
+              }
+            </div>
+          }
+        </div>
+
+        <div class="form-group">
+          <label>Пароль</label>
+          <input
+            type="password"
+            formControlName="password"
+            placeholder="••••••••"
+            class="form-control"
+            [class.invalid]="password?.invalid && password?.touched"
+          />
+          @if (password?.invalid && password?.touched) {
+            <div class="error-text">
+              @if (password?.errors?.['required']) {
+                Пароль обязателен
+              }
+              @if (password?.errors?.['minlength']) {
+                Минимум 6 символов
+              }
+            </div>
+          }
+        </div>
+
+        <button
+          type="submit"
+          class="submit-button"
+          [disabled]="isLoading() || loginForm.invalid"
+        >
+          @if (isLoading()) {
+            Вход...
+          } @else {
+            Войти
+          }
+        </button>
+      </form>
+
+      <div class="register-link">
+        <p>Нет аккаунта? <a routerLink="/register">Зарегистрироваться</a></p>
+      </div>
+    </div>
+  </div>

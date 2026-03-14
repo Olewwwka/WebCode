@@ -1,0 +1,121 @@
+<div class="admin-page">
+  <h1>Управление пользователями</h1>
+
+  <div class="stats">
+    <span>Всего пользователей: {{ totalCount }}</span>
+  </div>
+
+  <div class="table-container" *ngIf="!loading">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Имя</th>
+          <th>Email</th>
+          <th>Роль</th>
+          <th>Статус</th>
+          <th>Последняя активность</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of users" [class.banned]="user.isBanned">
+          <td>
+            <div class="user-info">
+              <span class="online-indicator" [class.online]="user.isOnline"></span>
+              {{ user.name }}
+            </div>
+          </td>
+          <td>{{ user.email }}</td>
+          <td>
+            <span class="role-badge" [class]="user.role.toLowerCase()">{{ user.role }}</span>
+          </td>
+          <td>
+            <span class="status-badge" [class.banned]="user.isBanned">
+              {{ user.isBanned ? 'Заблокирован' : 'Активен' }}
+            </span>
+            <div class="ban-reason" *ngIf="user.isBanned && user.banReason">
+              {{ user.banReason }}
+            </div>
+          </td>
+          <td>{{ user.isOnline ? 'Сейчас онлайн' : formatDate(user.lastOnline) }}</td>
+          <td>
+            <div class="actions">
+              <button class="btn-action" (click)="openRoleModal(user)" title="Изменить роль">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="8.5" cy="7" r="4"/>
+                  <line x1="20" y1="8" x2="20" y2="14"/>
+                  <line x1="23" y1="11" x2="17" y2="11"/>
+                </svg>
+              </button>
+              <button 
+                class="btn-action" 
+                [class.danger]="!user.isBanned"
+                [class.success]="user.isBanned"
+                (click)="openBanModal(user)" 
+                title="{{ user.isBanned ? 'Разблокировать' : 'Заблокировать' }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line *ngIf="!user.isBanned" x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                  <polyline *ngIf="user.isBanned" points="9 11 12 14 22 4"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="loading" *ngIf="loading">Загрузка...</div>
+
+  <div class="pagination" *ngIf="totalPages > 1">
+    <button (click)="prevPage()" [disabled]="page === 1">← Назад</button>
+    <span>Страница {{ page }} из {{ totalPages }}</span>
+    <button (click)="nextPage()" [disabled]="page === totalPages">Вперёд →</button>
+  </div>
+</div>
+
+<!-- Ban Modal -->
+<div class="modal-overlay" *ngIf="showBanModal" (click)="closeBanModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <h2>{{ selectedUser?.isBanned ? 'Разблокировать' : 'Заблокировать' }} пользователя</h2>
+    <p>{{ selectedUser?.name }} ({{ selectedUser?.email }})</p>
+    
+    <div class="form-group" *ngIf="!selectedUser?.isBanned">
+      <label>Причина блокировки:</label>
+      <textarea [(ngModel)]="banReason" placeholder="Укажите причину..."></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" (click)="closeBanModal()">Отмена</button>
+      <button 
+        class="btn-confirm" 
+        [class.danger]="!selectedUser?.isBanned"
+        [class.success]="selectedUser?.isBanned"
+        (click)="toggleBan()">
+        {{ selectedUser?.isBanned ? 'Разблокировать' : 'Заблокировать' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Role Modal -->
+<div class="modal-overlay" *ngIf="showRoleModal" (click)="closeRoleModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <h2>Изменить роль пользователя</h2>
+    <p>{{ selectedUser?.name }}</p>
+    
+    <div class="form-group">
+      <label>Роль:</label>
+      <select [(ngModel)]="selectedRole">
+        <option *ngFor="let role of roles" [value]="role.name">{{ role.name }}</option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" (click)="closeRoleModal()">Отмена</button>
+      <button class="btn-confirm" (click)="changeRole()">Сохранить</button>
+    </div>
+  </div>
+</div>

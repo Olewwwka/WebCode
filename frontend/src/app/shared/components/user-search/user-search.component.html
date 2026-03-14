@@ -1,0 +1,65 @@
+<div class="user-search">
+    <div class="search-header">
+      <h2 class="search-title">Поиск пользователей</h2>
+    </div>
+  
+    <div class="search-input-container">
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Введите имя или email..."
+        [value]="searchTerm()"
+        (input)="onSearchChange($any($event.target).value)"
+      />
+      @if (isLoading()) {
+        <div class="loading-indicator">Поиск...</div>
+      }
+    </div>
+  
+    <div class="search-results">
+      @if (searchTerm().length > 0 && searchTerm().length < 2) {
+        <div class="empty-state">
+          Введите минимум 2 символа для поиска
+        </div>
+      } @else if (isLoading()) {
+        <div class="empty-state">Поиск...</div>
+      } @else if (searchResults().length === 0 && searchTerm().length >= 2) {
+        <div class="empty-state">Пользователи не найдены</div>
+      } @else {
+        @for (user of searchResults(); track user.id) {
+          <div class="user-item">
+            <div class="user-avatar">
+              @if (getAvatarUrl(user.photoPath)) {
+                <img [src]="getAvatarUrl(user.photoPath)" [alt]="user.name" />
+              } @else {
+                <span class="avatar-initials">{{ getInitials(user.name) }}</span>
+              }
+            </div>
+            <div class="user-info">
+              <div class="user-name">{{ user.name }}</div>
+              <div class="user-status" [class.online]="user.isOnline">
+                {{ user.isOnline ? 'В сети' : 'Не в сети' }}
+              </div>
+              @if (user.friendStatus && !canAddFriend(user)) {
+                <div class="friend-status-badge">
+                  {{ getFriendStatusText(user.friendStatus) }}
+                </div>
+              }
+            </div>
+            <div class="user-actions">
+              @if (canAddFriend(user)) {
+                <button 
+                  class="add-friend-btn"
+                  (click)="sendFriendRequest(user)"
+                >
+                  Добавить
+                </button>
+              } @else {
+                <span class="status-text">{{ getFriendStatusText(user.friendStatus) }}</span>
+              }
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </div>

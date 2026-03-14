@@ -1,0 +1,216 @@
+<div class="profile-container">
+  @if (isLoading()) {
+    <div class="loading">Загрузка...</div>
+  } @else if (errorMessage()) {
+    <div class="error-message">
+      <p>{{ errorMessage() }}</p>
+      <p class="error-hint">Перенаправление на главную страницу...</p>
+    </div>
+  } @else {
+    @if (getDisplayUser()) {
+      @let user = getDisplayUser()!;
+      @let hasPhoto = user.photoPath && user.photoPath.trim() !== '';
+      
+      <div class="profile-layout">
+        <!-- Левая колонка: Подписки -->
+        @if (isOwnProfile()) {
+          <div class="subscription-panel">
+            <div class="subscription-panel-header">
+              <span class="panel-icon">👑</span>
+              <h2 class="panel-title">Подписка</h2>
+            </div>
+            
+            @if (isLoadingSubscription()) {
+              <div class="subscription-loading">Загрузка...</div>
+            } @else {
+              <!-- Текущий план -->
+              <div class="current-plan" [class]="getTierClass()">
+                <div class="current-plan-badge" [class]="getTierClass()">
+                  @switch (getTierClass()) {
+                    @case ('bronze') { 🥉 }
+                    @case ('silver') { 🥈 }
+                    @case ('gold') { 🥇 }
+                  }
+                </div>
+                <div class="current-plan-info">
+                  <span class="current-plan-label">Текущий план</span>
+                  <span class="current-plan-name" [class]="getTierClass()">{{ subscriptionInfo()?.tier || 'Bronze' }}</span>
+                </div>
+              </div>
+              
+              @if (subscriptionInfo()?.subscription) {
+                <div class="subscription-status-card">
+                  <div class="status-row">
+                    <span class="status-label">Статус</span>
+                    <span class="status-value" [class.active]="subscriptionInfo()?.subscription?.status === 'Active'">
+                      {{ getSubscriptionStatusLabel() }}
+                    </span>
+                  </div>
+                  <div class="status-row">
+                    <span class="status-label">Действует до</span>
+                    <span class="status-value">{{ formatDate(subscriptionInfo()?.subscription?.endDate) }}</span>
+                  </div>
+                  <button class="manage-btn" (click)="manageSubscription()" [disabled]="isLoadingSubscription()">
+                    ⚙️ Управление
+                  </button>
+                </div>
+              }
+
+              <!-- Планы подписок -->
+              <div class="plans-section">
+                <h3 class="plans-section-title">Доступные планы</h3>
+                
+                <div class="plan-card" [class.active]="getTierClass() === 'bronze'" [class.current]="getTierClass() === 'bronze'">
+                  <div class="plan-badge bronze">🥉</div>
+                  <div class="plan-content">
+                    <div class="plan-header">
+                      <span class="plan-name bronze">Bronze</span>
+                      <span class="plan-price">Бесплатно</span>
+                    </div>
+                    <ul class="plan-features">
+                      <li><span class="feature-icon">⚡</span> CPU: 0.5 ядра</li>
+                      <li><span class="feature-icon">💾</span> Память: 256 MB</li>
+                      <li><span class="feature-icon">⏱️</span> Таймаут: 30 сек</li>
+                    </ul>
+                    @if (getTierClass() === 'bronze') {
+                      <div class="current-badge">Текущий план</div>
+                    }
+                  </div>
+                </div>
+                
+                <div class="plan-card silver" [class.active]="getTierClass() === 'silver'" [class.current]="getTierClass() === 'silver'">
+                  <div class="plan-badge silver">🥈</div>
+                  <div class="plan-content">
+                    <div class="plan-header">
+                      <span class="plan-name silver">Silver</span>
+                      <span class="plan-price">10$/мес</span>
+                    </div>
+                    <ul class="plan-features">
+                      <li><span class="feature-icon">⚡</span> CPU: 1 ядро</li>
+                      <li><span class="feature-icon">💾</span> Память: 512 MB</li>
+                      <li><span class="feature-icon">⏱️</span> Таймаут: 60 сек</li>
+                    </ul>
+                    @if (getTierClass() === 'silver') {
+                      <div class="current-badge silver">Текущий план</div>
+                    } @else if (getTierClass() === 'bronze') {
+                      <button class="buy-btn silver" (click)="buySubscription('Silver')" [disabled]="isLoadingSubscription()">
+                        Улучшить
+                      </button>
+                    }
+                  </div>
+                </div>
+                
+                <div class="plan-card gold" [class.active]="getTierClass() === 'gold'" [class.current]="getTierClass() === 'gold'">
+                  <div class="plan-badge gold">🥇</div>
+                  <div class="plan-content">
+                    <div class="plan-header">
+                      <span class="plan-name gold">Gold</span>
+                      <span class="plan-price">20$/мес</span>
+                    </div>
+                    <ul class="plan-features">
+                      <li><span class="feature-icon">⚡</span> CPU: 2 ядра</li>
+                      <li><span class="feature-icon">💾</span> Память: 1024 MB</li>
+                      <li><span class="feature-icon">⏱️</span> Таймаут: 120 сек</li>
+                    </ul>
+                    @if (getTierClass() === 'gold') {
+                      <div class="current-badge gold">Текущий план</div>
+                    } @else {
+                      <button class="buy-btn gold" (click)="buySubscription('Gold')" [disabled]="isLoadingSubscription()">
+                        Улучшить
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Правая колонка: Профиль -->
+        <div class="profile-card">
+          <div class="profile-header">
+            <div class="profile-avatar">
+              @if (hasPhoto) {
+                <img 
+                  [src]="getAvatarUrl(user.photoPath!)" 
+                  [alt]="user.name"
+                  (error)="onImageError($event)"
+                />
+              } @else {
+                <span class="avatar-initials">{{ getInitials(user.name) }}</span>
+              }
+              @if (isOwnProfile()) {
+                <label class="avatar-upload-label" for="avatar-upload">
+                  <input 
+                    type="file" 
+                    id="avatar-upload" 
+                    accept="image/*" 
+                    (change)="onFileSelected($event)"
+                    style="display: none;"
+                  />
+                  <span class="upload-icon">📷</span>
+                </label>
+              }
+            </div>
+<div class="profile-name-row">
+            <h1 class="profile-name">{{ user.name }}</h1>
+            @if (isOwnProfile() && subscriptionInfo()) {
+              <span class="profile-tier-badge" [class]="getTierClass()">
+                @switch (getTierClass()) {
+                  @case ('bronze') { 🥉 }
+                  @case ('silver') { 🥈 }
+                  @case ('gold') { 🥇 }
+                }
+                {{ subscriptionInfo()?.tier || 'Bronze' }}
+              </span>
+            }
+          </div>
+          <div class="profile-status" [class.online]="user.isOnline">
+            {{ user.isOnline ? 'В сети' : 'Не в сети' }}
+          </div>
+          </div>
+
+          <form class="profile-info" [formGroup]="profileForm">
+            <div class="info-item">
+              <label class="info-label">ID</label>
+              <div class="info-value">{{ user.id }}</div>
+            </div>
+
+            <div class="info-item">
+              <label class="info-label">Имя</label>
+              <input class="info-input" type="text" formControlName="name" [readonly]="!isOwnProfile()" />
+            </div>
+
+            <div class="info-item">
+              <label class="info-label">Email</label>
+              <input class="info-input" type="email" formControlName="email" [readonly]="!isOwnProfile()" />
+            </div>
+
+            <div class="info-item">
+              <label class="info-label">Telegram</label>
+              <input class="info-input" type="text" formControlName="telegramId" [readonly]="!isOwnProfile()" placeholder="@username" />
+            </div>
+
+            <div class="info-item">
+              <label class="info-label">Роль</label>
+              <div class="info-value">{{ getRoleLabel(user.role) }}</div>
+            </div>
+
+            <div class="info-item">
+              <label class="info-label">Статус</label>
+              <div class="info-value">{{ user.isOnline ? 'В сети' : 'Не в сети' }}</div>
+            </div>
+
+            @if (isOwnProfile()) {
+              <div class="info-actions">
+                <button type="button" class="save-button" (click)="saveProfile()" [disabled]="isLoading()">
+                  Сохранить
+                </button>
+              </div>
+            }
+          </form>
+        </div>
+      </div>
+    }
+  }
+</div>

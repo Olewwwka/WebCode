@@ -1,0 +1,46 @@
+<div class="tree-node" [style.padding-left.px]="level * 20">
+  <div class="node-content" [class.has-children]="hasChildren()">
+    <span 
+      class="expand-icon" 
+      *ngIf="hasChildren()"
+      (click)="toggleExpand()">
+      {{ expanded ? '📂' : '📁' }}
+    </span>
+    <span 
+      class="file-icon"
+      *ngIf="!hasChildren()">
+      {{ getFileIcon(node.fileType) }}
+    </span>
+    <span class="file-name" (click)="hasChildren() ? toggleExpand() : downloadFile()">
+      {{ node.fileName }}
+    </span>
+    <span class="file-size">{{ formatFileSize(node.fileSize) }}</span>
+    <div class="node-actions">
+      <button 
+        class="btn-download" 
+        (click)="downloadFile()"
+        title="Скачать">
+        ⬇
+      </button>
+      <button 
+        *ngIf="canDelete" 
+        class="btn-delete" 
+        (click)="deleteFile()"
+        title="Удалить">
+        🗑
+      </button>
+    </div>
+  </div>
+  
+  <div *ngIf="expanded && hasChildren()" class="children">
+    <app-file-tree-node
+      *ngFor="let child of node.children"
+      [node]="child"
+      [projectId]="projectId"
+      [canDelete]="canDelete"
+      [level]="level + 1"
+      (fileDeleted)="fileDeleted.emit()">
+    </app-file-tree-node>
+  </div>
+</div>
+

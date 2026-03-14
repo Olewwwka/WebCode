@@ -1,0 +1,74 @@
+<app-falling-letters></app-falling-letters>
+<div class="home-container">
+  <app-project-search></app-project-search>
+  <div class="home-content">
+    <div class="home-main">
+      <h1>Добро пожаловать!</h1>
+      <p>Вы успешно авторизованы</p>
+      <div class="create-project-wrapper">
+        <button class="create-project-button" (click)="openCreateProjectModal()">
+          <span class="button-icon">+</span>
+          <span>Создать проект</span>
+        </button>
+      </div>
+
+      <!-- Список проектов пользователя -->
+      <div class="user-projects-section" *ngIf="userProjects().length > 0 || isLoading()">
+        <h2 class="projects-title">Мои проекты</h2>
+        
+        <div *ngIf="isLoading()" class="loading">
+          Загрузка проектов...
+        </div>
+
+        <div class="projects-grid" *ngIf="!isLoading()">
+          <div 
+            *ngFor="let projectInfo of userProjects()" 
+            class="project-card"
+            (click)="openProject(projectInfo.project.id)"
+          >
+            <div class="project-header">
+              <h3 class="project-name">{{ projectInfo.project.name }}</h3>
+              <span class="project-role" [class.owner]="projectInfo.isOwner">
+                {{ getRoleName(projectInfo.userRole) }}
+              </span>
+            </div>
+            
+            <p class="project-description" *ngIf="projectInfo.project.description">
+              {{ projectInfo.project.description }}
+            </p>
+            <p class="project-description empty" *ngIf="!projectInfo.project.description">
+              Описание отсутствует
+            </p>
+
+            <div class="project-info">
+              <div class="info-item">
+                <span class="info-label">Язык:</span>
+                <span class="info-value">{{ getLanguageName(projectInfo.project.language) }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Участников:</span>
+                <span class="info-value">{{ projectInfo.memberCount }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Тип:</span>
+                <span class="info-value" [class.public]="projectInfo.project.isPublic" [class.private]="!projectInfo.project.isPublic">
+                  {{ projectInfo.project.isPublic ? 'Публичный' : 'Приватный' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="no-projects" *ngIf="!isLoading() && userProjects().length === 0">
+          <p>У вас пока нет проектов</p>
+          <p class="hint">Создайте новый проект или примите приглашение</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <app-friends-list></app-friends-list>
+</div>
+<app-create-project 
+  #createProjectModal
+  (projectCreated)="onProjectCreated()"
+></app-create-project>

@@ -1,0 +1,105 @@
+import { Component, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { Subject, of } from 'rxjs';
+import { UsersService } from '../../services/users.service';
+import { SearchUser, FriendStatus } from '../models/search-user';
+import { TuiAlertService } from '@taiga-ui/core';
+
+@Component({
+  selector: 'app-user-search',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './user-search.component.html',
+  styleUrl: './user-search.component.scss'
+})
+export class UserSearchComponent {
+  searchTerm = signal('');
+  searchResults = signal<SearchUser[]>([]);
+  isLoading = signal(false);
+  private searchSubject = new Subject<string>();
+
+  constructor(
+    private usersService: UsersService,
+    private alerts: TuiAlertService
+  ) {
+    // Debounce поиска
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(query => {
+        if (!query || query.trim().length < 2) {
+          this.searchResults.set([]);
+          return of([]);
+        }
+        this.isLoading.set(true);
+        return this.usersService.searchUsers(query);
+      })
+    ).subscribe({
+      next: (users) => {
+        this.searchResults.set(users);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+      }
+    });
+  }
+
+  onSearchChange(value: string): void {
+    this.searchTerm.set(value);
+    this.searchSubject.next(value);
+  }
+
+  sendFriendRequest(user: SearchUser): void {
+    this.usersService.sendFriendRequest(user.id).subscribe({
+      next: () => {
+        this.alerts.open('Запрос на добавление отправлен', { label: 'Успех' }).subscribe();
+        // Обновляем статус локально
+        this.searchResults.update(results => 
+          results.map(u => 
+            u.id === user.id 
+              ? { ...u, friendStatus: FriendStatus.Pending }
+              : u
+          )
+        );
+      },
+      error: (error: any) => {
+        this.alerts.open(
+          error.error?.message || 'Ошибка при отправке запроса',
+          { label: 'Ошибка' }
+        ).subscribe();
+      }
+    });
+  }
+
+  getInitials(name: string): string {
+    if (!name) return '?';
+    return name
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  }
+
+  getFriendStatusText(status: FriendStatus): string {
+    switch (status) {
+      case FriendStatus.Friend:
+        return 'Друг';
+      case FriendStatus.Pending:
+        return 'Ожидает';
+      case FriendStatus.Rejected:
+        return 'Отклонен';
+      default:
+        return '';
+    }
+  }
+
+  canAddFriend(user: SearchUser): boolean {
+    return user.friendStatus === FriendStatus.Rejected || 
+           user.friendStatus === undefined ||
+           user.friendStatus === null;
+  }
+}

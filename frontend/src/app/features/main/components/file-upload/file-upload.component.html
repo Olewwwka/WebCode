@@ -1,0 +1,49 @@
+<div class="file-upload">
+  <div class="upload-header">
+    <h4>Загрузка файла</h4>
+  </div>
+  
+  <div class="upload-content">
+    <div class="file-selector">
+      <input 
+        type="file" 
+        id="file-input"
+        (change)="onFileSelected($event)"
+        [disabled]="isUploading()">
+      <label for="file-input" class="file-label">
+        {{ selectedFile ? selectedFile.name : 'Выберите файл' }}
+      </label>
+    </div>
+
+    <div *ngIf="selectedFile" class="file-info">
+      <div class="file-details">
+        <span class="file-name">{{ selectedFile.name }}</span>
+        <span class="file-size">{{ formatFileSize(selectedFile.size) }}</span>
+      </div>
+    </div>
+
+    <div class="upload-actions">
+      <button 
+        *ngIf="!isUploading() && selectedFile"
+        class="btn-upload"
+        (click)="uploadFile()">
+        ⬆ Загрузить
+      </button>
+      <button 
+        *ngIf="selectedFile"
+        class="btn-cancel"
+        (click)="cancelUpload()"
+        [disabled]="isUploading()">
+        ✕ Отмена
+      </button>
+    </div>
+
+    <div *ngIf="isUploading()" class="upload-progress">
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="uploadProgress()"></div>
+      </div>
+      <span class="progress-text">Загрузка...</span>
+    </div>
+  </div>
+</div>
+

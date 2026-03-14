@@ -1,0 +1,135 @@
+<div class="notifications-container">
+  <button 
+    class="notification-button" 
+    (click)="togglePanel()"
+    [class.has-unread]="unreadCount() > 0">
+    <svg class="notification-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+    </svg>
+    @if (unreadCount() > 0) {
+      <span class="badge">{{ unreadCount() }}</span>
+    }
+  </button>
+
+  @if (isOpen()) {
+    <div class="notifications-panel">
+      <div class="panel-header">
+        <h3>Уведомления</h3>
+        <div class="panel-actions">
+          <button class="mark-all-read" (click)="markAllAsRead()" [disabled]="unreadCount() === 0">
+            Прочитать все
+          </button>
+          <button class="close-button" (click)="togglePanel()">✕</button>
+        </div>
+      </div>
+
+      <div class="panel-filters">
+        <button 
+          [class.active]="selectedStatus === null"
+          (click)="loadNotifications()">
+          Все
+        </button>
+        <button 
+          [class.active]="selectedStatus === 0"
+          (click)="loadNotifications(0)">
+          Непрочитанные
+        </button>
+        <button 
+          [class.active]="selectedStatus === 1"
+          (click)="loadNotifications(1)">
+          Прочитанные
+        </button>
+      </div>
+
+      <div class="notifications-list">
+        @if (isLoading()) {
+          <div class="loading">Загрузка...</div>
+        } @else if (notifications().length === 0) {
+          <div class="empty">Нет уведомлений</div>
+        } @else {
+          @for (notification of notifications(); track notification.id) {
+            <div 
+              class="notification-item"
+              [class.unread]="notification.status === 0"
+              [class.expanded]="isExpanded(notification.id)"
+              [class.project-invite]="isProjectInvite(notification)">
+              <div class="notification-main" (click)="markAsRead(notification)">
+              <div class="notification-icon" [ngSwitch]="getNotificationIcon(notification.type)">
+                <svg *ngSwitchCase="'bell'" class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3.5a5.5 5.5 0 0 0-5.5 5.5v3.2l-.9 2.3c-.25.64.22 1.3.9 1.3h11c.68 0 1.15-.66.9-1.3l-.9-2.3V9a5.5 5.5 0 0 0-5.5-5.5Z"
+                        fill="#111" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M9.6 18.6c.35 1 1.25 1.7 2.4 1.7s2.05-.7 2.4-1.7"
+                        fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                <svg *ngSwitchCase="'mail'" class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3.5" y="6.5" width="17" height="11" rx="2" ry="2"
+                        fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+                  <path d="M4.5 7.5 12 13l7.5-5.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span *ngSwitchDefault>{{ getNotificationIcon(notification.type) }}</span>
+              </div>
+                <div class="notification-content">
+                  <div class="notification-title">{{ notification.title }}</div>
+                  <div class="notification-body">{{ notification.body }}</div>
+                  <div class="notification-time">{{ formatDate(notification.createdAt) }}</div>
+                </div>
+              </div>
+              
+              @if (isProjectInvite(notification)) {
+                <div class="invite-actions">
+                  <button 
+                    class="expand-button"
+                    (click)="toggleExpand(notification)"
+                    [class.expanded]="isExpanded(notification.id)">
+                    {{ isExpanded(notification.id) ? 'Скрыть' : 'Инфо' }}
+                  </button>
+                </div>
+
+                @if (isExpanded(notification.id)) {
+                  <div class="invite-details">
+                    @if (isLoadingProjectInfo(notification)) {
+                      <div class="loading-info">Загрузка информации о проекте...</div>
+                    } @else {
+                      @if (getProjectInfo(notification)) {
+                        <div class="project-info-section">
+                          <div class="info-row">
+                            <span class="info-label">Язык:</span>
+                            <span class="info-value">{{ getLanguageName(getProjectInfo(notification)!.language) }}</span>
+                          </div>
+                          <div class="info-row">
+                            <span class="info-label">Описание:</span>
+                            <span class="info-value">{{ getProjectInfo(notification)!.description || 'Описание отсутствует' }}</span>
+                          </div>
+                          <div class="info-row">
+                            <span class="info-label">Участников:</span>
+                            <span class="info-value">{{ getMemberCount(notification) }}</span>
+                          </div>
+                        </div>
+                      } @else {
+                        <div class="no-project-info">Информация о проекте недоступна</div>
+                      }
+                    }
+                    
+                    <div class="invite-buttons">
+                      <button 
+                        class="accept-button"
+                        (click)="acceptInvite(notification)">
+                        Принять
+                      </button>
+                      <button 
+                        class="decline-button"
+                        (click)="declineInvite(notification)">
+                        Отклонить
+                      </button>
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

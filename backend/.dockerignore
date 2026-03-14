@@ -1,0 +1,16 @@
+**/.vs
+**/bin
+**/obj
+**/.git
+**/.gitignore
+**/*.user
+**/*.suo
+**/node_modules
+**/.idea
+**/Thumbs.db
+**/.DS_Store
+**/packages
+**/*.md
+**/docker-compose*.yml
+**/Dockerfile*
+**/.dockerignore

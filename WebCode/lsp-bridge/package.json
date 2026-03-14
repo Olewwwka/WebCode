@@ -1,0 +1,10 @@
+{
+  "name": "omnisharp-lsp-bridge",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "server.js",
+  "dependencies": {
+    "vscode-ws-jsonrpc": "^3.0.0",
+    "ws": "^8.18.0"
+  }
+}

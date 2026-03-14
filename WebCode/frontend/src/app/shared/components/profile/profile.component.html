@@ -1,0 +1,65 @@
+<div class="profile-container">
+  @if (isLoading()) {
+    <div class="loading">Загрузка...</div>
+  } @else if (errorMessage()) {
+    <div class="error-message">
+      <p>{{ errorMessage() }}</p>
+      <p class="error-hint">Перенаправление на главную страницу...</p>
+    </div>
+  } @else {
+    @if (getDisplayUser()) {
+      @let user = getDisplayUser()!;
+      @let hasPhoto = user.photoPath && user.photoPath.trim() !== '';
+      <div class="profile-card">
+        <div class="profile-header">
+          <div class="profile-avatar">
+            @if (hasPhoto) {
+              <img 
+                [src]="getAvatarUrl(user.photoPath!)" 
+                [alt]="user.name"
+                (error)="onImageError($event)"
+              />
+            } @else {
+              <span class="avatar-initials">{{ getInitials(user.name) }}</span>
+            }
+            @if (isOwnProfile()) {
+              <label class="avatar-upload-label" for="avatar-upload">
+                <input 
+                  type="file" 
+                  id="avatar-upload" 
+                  accept="image/*" 
+                  (change)="onFileSelected($event)"
+                  style="display: none;"
+                />
+                <span class="upload-icon">📷</span>
+              </label>
+            }
+          </div>
+          <h1 class="profile-name">{{ user.name }}</h1>
+          <div class="profile-status" [class.online]="user.isOnline">
+            {{ user.isOnline ? 'В сети' : 'Не в сети' }}
+          </div>
+        </div>
+
+        <div class="profile-info">
+          <div class="info-item">
+            <label class="info-label">ID</label>
+            <div class="info-value">{{ user.id }}</div>
+          </div>
+
+          @if (isOwnProfile()) {
+            <div class="info-item">
+              <label class="info-label">Email</label>
+              <div class="info-value">{{ currentUser()?.email || 'Не указан' }}</div>
+            </div>
+
+            <div class="info-item">
+              <label class="info-label">Роль</label>
+              <div class="info-value">{{ currentUser()?.role || 'Не указана' }}</div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

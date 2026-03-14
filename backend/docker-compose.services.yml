@@ -1,0 +1,110 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/ApiGateway/ApiGateway/Dockerfile
+    network_mode: host
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5000
+    volumes:
+      - ./services/ApiGateway/ApiGateway/appsettings.json:/app/appsettings.json:ro
+      - ./services/ApiGateway/ApiGateway/appsettings.Development.json:/app/appsettings.Development.json:ro
+    restart: unless-stopped
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: services/IdentityServiece/IdentityService.API/Dockerfile
+    network_mode: host
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5001
+    volumes:
+      - ./services/IdentityServiece/IdentityService.API/appsettings.json:/app/appsettings.json:ro
+      - ./services/IdentityServiece/IdentityService.API/appsettings.Development.json:/app/appsettings.Development.json:ro
+    restart: unless-stopped
+
+  project-service:
+    build:
+      context: .
+      dockerfile: services/ProjectService/ProjectService.API/Dockerfile
+    network_mode: host
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5002
+    volumes:
+      - ./services/ProjectService/ProjectService.API/appsettings.json:/app/appsettings.json:ro
+      - ./services/ProjectService/ProjectService.API/appsettings.Development.json:/app/appsettings.Development.json:ro
+    restart: unless-stopped
+
+  file-service:
+    build:
+      context: .
+      dockerfile: services/FileService/FileService.API/Dockerfile
+    network_mode: host
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5003
+    volumes:
+      - ./services/FileService/FileService.API/appsettings.json:/app/appsettings.json:ro
+      - ./services/FileService/FileService.API/appsettings.Development.json:/app/appsettings.Development.json:ro
+      - C:/tmp/devcloud:/tmp/devcloud
+    restart: unless-stopped
+
+  runner-service:
+    build:
+      context: .
+      dockerfile: services/RunnerService/RunnerService.API/Dockerfile
+    network_mode: host
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5004
+    volumes:
+      - ./services/RunnerService/RunnerService.API/appsettings.json:/app/appsettings.json:ro
+      - ./services/RunnerService/RunnerService.API/appsettings.Development.json:/app/appsettings.Development.json:ro
+      - C:/tmp/devcloud:/tmp/devcloud
+      - //var/run/docker.sock:/var/run/docker.sock
+      - ${USERPROFILE}/.kube/config:/root/.kube/config:ro
+    restart: unless-stopped
+
+  chat-service:
+    build:
+      context: .
+      dockerfile: services/ChatService/ChatService.API/Dockerfile
+    network_mode: host
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5005
+    volumes:
+      - ./services/ChatService/ChatService.API/appsettings.json:/app/appsettings.json:ro
+      - ./services/ChatService/ChatService.API/appsettings.Development.json:/app/appsettings.Development.json:ro
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/NotificationService/NotificationService.API/Dockerfile
+    network_mode: host
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5006
+    volumes:
+      - ./services/NotificationService/NotificationService.API/appsettings.json:/app/appsettings.json:ro
+      - ./services/NotificationService/NotificationService.API/appsettings.Development.json:/app/appsettings.Development.json:ro
+    restart: unless-stopped
+
+  subscription-service:
+    build:
+      context: .
+      dockerfile: services/SubscriptionService/SubscriptionService.API/Dockerfile
+    network_mode: host
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5007
+    volumes:
+      - ./services/SubscriptionService/SubscriptionService.API/appsettings.json:/app/appsettings.json:ro
+      - ./services/SubscriptionService/SubscriptionService.API/appsettings.Development.json:/app/appsettings.Development.json:ro
+    restart: unless-stopped

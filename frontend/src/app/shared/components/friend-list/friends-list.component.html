@@ -1,0 +1,103 @@
+<aside class="friends-list">
+  <app-user-search></app-user-search>
+  
+  <div class="friends-list-header">
+    <h2 class="friends-list-title">Друзья</h2>
+  </div>
+
+  <div class="tabs">
+    <button 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'friends'"
+      (click)="setActiveTab('friends')"
+    >
+      Друзья
+      @if (friends().length > 0) {
+        <span class="tab-badge">{{ friends().length }}</span>
+      }
+    </button>
+    <button 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'incoming'"
+      (click)="setActiveTab('incoming')"
+    >
+      @if (incomingRequests().length > 0) {
+        <span class="tab-dot-badge">{{ incomingRequests().length }}</span>
+      }
+      Входящие
+      @if (incomingRequests().length > 0) {
+        <span class="tab-badge">{{ incomingRequests().length }}</span>
+      }
+    </button>
+    <button 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'outgoing'"
+      (click)="setActiveTab('outgoing')"
+    >
+      @if (outgoingRequests().length > 0) {
+        <span class="tab-dot-badge">{{ outgoingRequests().length }}</span>
+      }
+      Исходящие
+      @if (outgoingRequests().length > 0) {
+        <span class="tab-badge">{{ outgoingRequests().length }}</span>
+      }
+    </button>
+  </div>
+  
+  <div class="friends-list-content">
+    @if (isLoading()) {
+      <div class="loading">Загрузка...</div>
+    } @else {
+      @if (getCurrentList().length === 0) {
+        <div class="empty-state">
+          @if (activeTab() === 'friends') {
+            Нет друзей
+          } @else if (activeTab() === 'incoming') {
+            Нет входящих запросов
+          } @else {
+            Нет исходящих запросов
+          }
+        </div>
+      } @else {
+        @for (user of getCurrentList(); track user.id) {
+          <div class="friend-item" (click)="openUserProfile(user.id)">
+            <div class="friend-avatar">
+                @if (user.photoPath) {
+                    <img [src]="getAvatarUrl(user.photoPath)" [alt]="user.name" />
+                } @else {
+                <span class="friend-initial">{{ getInitials(user.name) }}</span>
+              }
+            </div>
+            <div class="friend-info">
+              <div class="friend-name">{{ user.name }}</div>
+              <div class="friend-status" [class.online]="user.isOnline">
+                {{ user.isOnline ? 'В сети' : 'Не в сети' }}
+              </div>
+            </div>
+            <div class="friend-actions" (click)="$event.stopPropagation()">
+              <button class="action-btn chat" (click)="openChat(user.id)">
+                💬
+              </button>
+              @if (activeTab() === 'incoming') {
+                <button class="action-btn accept" (click)="acceptFriendRequest(user.id)">
+                  ✓
+                </button>
+                <button class="action-btn decline" (click)="declineFriendRequest(user.id)">
+                  ✕
+                </button>
+              } @else if (activeTab() === 'outgoing') {
+                <button class="action-btn cancel" (click)="cancelOutgoingRequest(user.id)">
+                  Отменить
+                </button>
+              } @else {
+                <button class="action-btn remove" (click)="removeFriend(user.id)">
+                  Удалить
+                </button>
+              }
+            </div>
+          </div>
+        }
+      }
+    }
+  </div>
+</aside>
