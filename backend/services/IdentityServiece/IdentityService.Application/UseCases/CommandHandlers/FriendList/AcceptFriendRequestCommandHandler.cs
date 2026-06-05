@@ -3,6 +3,7 @@ using IdentityService.Core.Abstractions.Repositories;
 using IdentityService.Core.Abstractions.Services;
 using IdentityService.Core.Exceptions;
 using MediatR;
+using Microsoft.Extensions.Logging;
 using Shared.Contracts.Events;
 using Shared.Infrastructure.Messaging;
 
@@ -14,16 +15,19 @@ namespace IdentityService.Application.UseCases.CommandHandlers.FriendList
         private readonly IUserFriendRepository _userFriendRepository;
         private readonly IFriendsNotifier _friendsNotifier;
         private readonly IEventPublisher _eventPublisher;
+        private readonly ILogger<AcceptFriendRequestCommandHandler> _logger;
         public AcceptFriendRequestCommandHandler(
             IUsersRepository usersRepository,
             IUserFriendRepository userFriendRepository,
             IFriendsNotifier friendsNotifier,
-            IEventPublisher eventPublisher)
+            IEventPublisher eventPublisher,
+            ILogger<AcceptFriendRequestCommandHandler> logger)
         {
             _usersRepository = usersRepository;
             _userFriendRepository = userFriendRepository;
             _friendsNotifier = friendsNotifier;
             _eventPublisher = eventPublisher;
+            _logger = logger;
         }
         public async Task<bool> Handle(AcceptFriendRequestCommand request, CancellationToken cancellationToken)
         {
@@ -54,9 +58,28 @@ namespace IdentityService.Application.UseCases.CommandHandlers.FriendList
                 UserBName = existingFriend.Name,
                 AcceptedAt = DateTime.UtcNow
             };
-            await _eventPublisher.PublishAsync(acceptedEvent, cancellationToken);
+            await PublishSafelyAsync(acceptedEvent, cancellationToken);
 
             return true;
+        }
+
+        private async Task PublishSafelyAsync(IEvent @event, CancellationToken cancellationToken)
+        {
+            using var publishCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            publishCts.CancelAfter(TimeSpan.FromSeconds(2));
+
+            try
+            {
+                await _eventPublisher.PublishAsync(@event, publishCts.Token);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning("Timed out publishing {EventType}", @event.EventType);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to publish {EventType}", @event.EventType);
+            }
         }
     }
 }

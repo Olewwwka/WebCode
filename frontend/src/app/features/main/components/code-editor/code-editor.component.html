@@ -1,60 +1,59 @@
 <div class="code-editor">
-  <!-- Toolbar - виден только когда файл загружен -->
   @if (!isLoading()) {
     <div class="editor-toolbar">
       <span class="language-badge">{{ getLanguage() }}</span>
       @if (isFileLocked()) {
-        <span class="locked-indicator">🔒 Редактирует: {{ lockedByUser() }}</span>
+        <span class="locked-indicator">Locked by {{ lockedByUser() }}</span>
       }
       @if (hasChanges()) {
-        <span class="unsaved-indicator">● Несохранено</span>
+        <span class="unsaved-indicator">Unsaved</span>
       }
       @if (isSaving()) {
-        <span class="saving-indicator">Сохранение...</span>
+        <span class="saving-indicator">Saving...</span>
       }
+      <div class="run-config-bar">
+        <label class="run-entry">
+          <span>Entry</span>
+          <input
+            type="text"
+            [value]="entryPoint()"
+            (input)="entryPoint.set($any($event.target).value)"
+            placeholder="Program.cs" />
+        </label>
+        <div class="resource-segments" aria-label="Уровень ресурсов">
+          <button type="button" [class.active]="resourceTierIndex() === 0" (click)="setResourceTier(0)">
+            Bronze
+          </button>
+          <button type="button" [class.active]="resourceTierIndex() === 1" [class.locked]="!hasSilverAccess()" (click)="setResourceTier(1)">
+            Silver
+          </button>
+          <button type="button" [class.active]="resourceTierIndex() === 2" [class.locked]="!hasGoldAccess()" (click)="setResourceTier(2)">
+            Gold
+          </button>
+        </div>
+        <span class="resource-summary">{{ getCurrentTierSpecs().timeout }}s / {{ getCurrentTierSpecs().cpu }} / {{ getCurrentTierSpecs().memory }}</span>
+      </div>
       <div class="toolbar-actions">
         @if (canEdit && hasChanges()) {
-          <button class="btn-toolbar" (click)="saveFile()" [disabled]="isSaving()">
-            💾 Сохранить
-          </button>
+          <button class="btn-toolbar" (click)="saveFile()" [disabled]="isSaving()">Save</button>
         }
-        <button 
-          class="btn-toolbar btn-run" 
+        <button
+          class="btn-toolbar btn-run"
           [class.running]="isRunning()"
-          (click)="runProject()" 
+          (click)="runProject()"
           [disabled]="isRunning()">
-          {{ isRunning() ? '⏳ Выполняется...' : '▶️ Запустить' }}
+          {{ isRunning() ? 'Running...' : 'Run' }}
         </button>
         @if (isRunning()) {
-          <button class="btn-toolbar btn-stop" (click)="stopExecution()">
-            ⏹️ Остановить
-          </button>
+          <button class="btn-toolbar btn-stop" (click)="stopExecution()">Stop</button>
         }
-        <button 
-          class="btn-toolbar btn-settings" 
-          (click)="toggleRunSettings()"
-          [class.active]="showRunSettings()">
-          ⚙️ Настройки
-        </button>
-        <button 
-          class="btn-toolbar btn-terminal" 
-          (click)="toggleTerminal()"
-          [class.active]="isTerminalVisible()"
-          [title]="isTerminalVisible() ? 'Скрыть терминал' : 'Показать терминал'">
-          {{ isTerminalVisible() ? '▼' : '⌨️' }} Терминал
-        </button>
-        <button 
-          class="btn-toolbar" 
-          (click)="toggleHistoryPanel()"
-          [class.active]="historyVisibleSig()"
-          title="История изменений">
-          📜 История
+        <button class="btn-toolbar" (click)="toggleHistoryPanel()" [class.active]="historyVisibleSig()" title="История изменений">
+          History
         </button>
       </div>
     </div>
   }
-  
-  <!-- Основной контент -->
+
   <div class="editor-content">
     <div class="editor-wrapper">
       @if (isLoading()) {
@@ -63,12 +62,11 @@
       <div #editorContainer class="monaco-editor-container"></div>
     </div>
 
-    <!-- Панель истории -->
     @if (historyVisibleSig()) {
       <div class="history-panel">
         <div class="history-header">
           <span>История изменений</span>
-          <button class="btn-toolbar small" (click)="toggleHistoryPanel()">✕</button>
+          <button class="btn-toolbar small" (click)="toggleHistoryPanel()">x</button>
         </div>
         <div class="history-body">
           @if (isHistoryLoading()) {
@@ -78,12 +76,8 @@
               <div class="history-empty">Нет событий</div>
             } @else {
               <div class="history-list">
-                <div 
-                  class="history-item" 
-                  *ngFor="let h of historyItems()"
-                  (click)="highlightChange(h)"
-                  [title]="formatTimestamp(h.timestamp)">
-                  <div class="history-lines">Строки {{ h.startLine }}–{{ h.endLine }}</div>
+                <div class="history-item" *ngFor="let h of historyItems()" (click)="highlightChange(h)" [title]="formatTimestamp(h.timestamp)">
+                  <div class="history-lines">Строки {{ h.startLine }}-{{ h.endLine }}</div>
                   <div class="history-meta">
                     <span class="history-author">{{ h.userName || h.userId }}</span>
                     <span class="history-time">{{ formatTimestamp(h.timestamp) }}</span>
@@ -96,215 +90,165 @@
       </div>
     }
 
-    <!-- Diff редактор -->
     @if (diffEditorVisible()) {
       <div class="diff-overlay">
         <div class="diff-modal">
           <div class="diff-header">
             <span>{{ diffTitle() }}</span>
-            <button class="btn-toolbar small" (click)="closeDiffEditor()">✕</button>
+            <button class="btn-toolbar small" (click)="closeDiffEditor()">x</button>
           </div>
           <div class="diff-container" #diffEditorContainer></div>
         </div>
       </div>
     }
-    
-    <!-- Панель настроек запуска -->
-    @if (showRunSettings()) {
-      <div class="run-settings-panel">
-        <h3>⚙️ Настройки запуска</h3>
-        
-        <div class="setting-item">
-          <label>Точка входа:</label>
-          <input 
-            type="text" 
-            [value]="entryPoint()"
-            (input)="entryPoint.set($any($event.target).value)"
-            placeholder="index.js, main.py, Program.cs..."
-            class="input-field">
-        </div>
 
-        <div class="resource-tier-section">
-          <label>Уровень ресурсов:</label>
-          <div class="tier-slider-container">
-            <input 
-              type="range" 
-              min="0" 
-              max="2" 
-              step="1"
-              [value]="resourceTierIndex()"
-              (input)="setResourceTier(+$any($event.target).value, $event)"
-              class="tier-slider"
-              [class.tier-bronze]="resourceTierIndex() === 0"
-              [class.tier-silver]="resourceTierIndex() === 1"
-              [class.tier-gold]="resourceTierIndex() === 2">
-            <div class="tier-labels">
-              <span class="tier-label" [class.active]="resourceTierIndex() === 0">🥉 Bronze</span>
-              <span class="tier-label" [class.active]="resourceTierIndex() === 1" [class.locked]="!hasSilverAccess()">🥈 Silver</span>
-              <span class="tier-label" [class.active]="resourceTierIndex() === 2" [class.locked]="!hasGoldAccess()">🥇 Gold</span>
-            </div>
-          </div>
-          
-          <div class="tier-info" [class.tier-bronze]="resourceTierIndex() === 0" [class.tier-silver]="resourceTierIndex() === 1" [class.tier-gold]="resourceTierIndex() === 2">
-            <div class="tier-badge">{{ getCurrentTierName() }}</div>
-            <div class="tier-specs">
-              <span>⏱️ {{ getCurrentTierSpecs().timeout }}с</span>
-              <span>💻 {{ getCurrentTierSpecs().cpu }}</span>
-              <span>🧠 {{ getCurrentTierSpecs().memory }}</span>
-            </div>
-            @if (resourceTierIndex() === 1 && !hasSilverAccess()) {
-              <div class="tier-locked-message">🔒 Требуется подписка Silver</div>
-            }
-            @if (resourceTierIndex() === 2 && !hasGoldAccess()) {
-              <div class="tier-locked-message">🔒 Требуется подписка Gold</div>
-            }
-          </div>
-        </div>
-      </div>
-    }
   </div>
-  
-  <!-- Панель терминала (как в VS Code) -->
-  <div class="terminal-panel" [class.hidden]="!isTerminalVisible()" [style.height.px]="terminalHeight()">
-    <!-- Ресайзер для изменения размера терминала (вверху панели) -->
-    <div class="terminal-resizer" (mousedown)="startResize($event)"></div>
-    
+
+  <div class="terminal-panel" [class.collapsed]="!isTerminalVisible()" [style.height.px]="isTerminalVisible() ? terminalHeight() : null">
+    @if (isTerminalVisible()) {
+      <div class="terminal-resizer" (mousedown)="startResize($event)"></div>
+    }
+
     <div class="terminal-header">
       <div class="terminal-tabs">
-        <button 
-          class="terminal-tab" 
-          [class.active]="activeTerminalTab() === 'terminal'"
-          (click)="setActiveTerminalTab('terminal')">
-          <span class="tab-icon">⌨️</span>
-          <span class="tab-label">Терминал</span>
+        <button class="terminal-tab" [class.active]="activeTerminalTab() === 'terminal'" (click)="setActiveTerminalTab('terminal')">
+          <span class="tab-label">Terminal</span>
           @if (terminalOutput().length > 0) {
             <span class="tab-badge">{{ terminalOutput().length }}</span>
           }
         </button>
-        <button 
-          class="terminal-tab" 
-          [class.active]="activeTerminalTab() === 'output'"
-          (click)="setActiveTerminalTab('output')">
-          <span class="tab-icon">📋</span>
-          <span class="tab-label">Вывод</span>
+        <button class="terminal-tab" [class.active]="activeTerminalTab() === 'output'" (click)="setActiveTerminalTab('output')">
+          <span class="tab-label">Output</span>
           @if (output() || error()) {
             <span class="tab-badge">!</span>
           }
         </button>
-        <button 
-          class="terminal-tab" 
-          [class.active]="activeTerminalTab() === 'problems'"
-          (click)="setActiveTerminalTab('problems')">
-          <span class="tab-icon">⚠️</span>
-          <span class="tab-label">Проблемы</span>
+        <button class="terminal-tab" [class.active]="activeTerminalTab() === 'problems'" (click)="setActiveTerminalTab('problems')">
+          <span class="tab-label">Problems</span>
           @if (systemLogs().length > 0) {
             <span class="tab-badge">{{ systemLogs().length }}</span>
           }
         </button>
-        <button 
-          class="terminal-tab" 
-          [class.active]="activeTerminalTab() === 'chat'"
-          (click)="setActiveTerminalTab('chat')">
-          <span class="tab-icon">💬</span>
-          <span class="tab-label">Чат</span>
-        </button>
       </div>
       <div class="terminal-actions">
-        <button class="terminal-action-btn" (click)="clearTerminal()" title="Очистить">
-          🗑️
-        </button>
-        <button class="terminal-action-btn" (click)="toggleTerminal()" [title]="isTerminalVisible() ? 'Скрыть терминал' : 'Показать терминал'">
-          {{ isTerminalVisible() ? '▼' : '▲' }}
+        <button class="terminal-action-btn" (click)="clearTerminal()" title="Очистить">Clear</button>
+        <button class="terminal-action-btn" (click)="toggleTerminal()" [title]="isTerminalVisible() ? 'Свернуть' : 'Развернуть'">
+          {{ isTerminalVisible() ? 'Hide' : 'Show' }}
         </button>
       </div>
     </div>
-    
-    <div class="terminal-content">
-      <!-- Вкладка Терминал -->
-      @if (activeTerminalTab() === 'terminal') {
-        <div class="terminal-output" #terminalOutputContainer>
-          @if (terminalOutput().length === 0 && !isRunning()) {
-            <div class="terminal-empty">
-              <p>Терминал готов к использованию</p>
-              <p class="terminal-hint">Запустите проект, чтобы увидеть вывод здесь</p>
-            </div>
-          } @else {
-            @for (line of terminalOutput(); track $index) {
-              <div class="terminal-line">{{ line }}</div>
-            }
-            @if (isRunning()) {
-              <div class="terminal-line terminal-running">
-                <span class="terminal-prompt">$</span>
-                <span class="terminal-cursor">█</span>
-              </div>
-            }
-          }
-        </div>
-      }
-      
-      <!-- Вкладка Вывод -->
-      @if (activeTerminalTab() === 'output') {
-        <div class="terminal-output" #outputContainer>
-          @if (!output() && !error()) {
-            <div class="terminal-empty">
-              <p>Нет вывода</p>
-              <p class="terminal-hint">Результаты выполнения появятся здесь</p>
-            </div>
-          } @else {
-            @if (output()) {
-              <div class="output-section">
-                <div class="output-header">✅ Вывод (stdout)</div>
-                <pre class="output-content">{{ output() }}</pre>
-              </div>
-            }
-            @if (error()) {
-              <div class="output-section">
-                <div class="output-header error-header">❌ Ошибки (stderr)</div>
-                <pre class="output-content error-content">{{ error() }}</pre>
-              </div>
-            }
-            @if (executionTime() > 0) {
-              <div class="execution-time-info">
-                ⏱️ Время выполнения: {{ executionTime() }}с
-              </div>
-            }
-          }
-        </div>
-      }
-      
-      <!-- Вкладка Проблемы -->
-      @if (activeTerminalTab() === 'problems') {
-        <div class="terminal-output" #problemsContainer>
-          @if (systemLogs().length === 0) {
-            <div class="terminal-empty">
-              <p>Нет проблем</p>
-              <p class="terminal-hint">Системные логи и предупреждения появятся здесь</p>
-            </div>
-          } @else {
-            @for (log of systemLogs(); track $index) {
-              <div class="log-line" [class.log-error]="isErrorLog(log)" [class.log-warning]="isWarningLog(log)">
-                {{ log }}
-              </div>
-            }
-          }
-        </div>
-      }
 
-      <!-- Вкладка Чат -->
-      @if (activeTerminalTab() === 'chat') {
-        <div class="chat-tab-container">
-          <app-chat [projectId]="projectId"></app-chat>
+    @if (isTerminalVisible()) {
+      <div class="terminal-content">
+        @if (activeTerminalTab() === 'terminal') {
+          <div class="terminal-output" #terminalOutputContainer>
+            @if (terminalOutput().length === 0 && !isRunning()) {
+              <div class="terminal-empty">
+                <p>Терминал готов</p>
+                <p class="terminal-hint">Запустите проект, чтобы увидеть вывод здесь</p>
+              </div>
+            } @else {
+              @for (line of terminalOutput(); track $index) {
+                <div class="terminal-line">{{ line }}</div>
+              }
+              @if (isRunning()) {
+                <div class="terminal-line terminal-running">
+                  <span class="terminal-prompt">$</span>
+                  <span class="terminal-cursor">█</span>
+                </div>
+              }
+            }
+          </div>
+        }
+
+        @if (activeTerminalTab() === 'output') {
+          <div class="terminal-output" #outputContainer>
+            @if (!output() && !error()) {
+              <div class="terminal-empty">
+                <p>Нет вывода</p>
+                <p class="terminal-hint">Результаты выполнения появятся здесь</p>
+              </div>
+            } @else {
+              @if (output()) {
+                <div class="output-section">
+                  <div class="output-header">stdout</div>
+                  <pre class="output-content">{{ output() }}</pre>
+                </div>
+              }
+              @if (error()) {
+                <div class="output-section">
+                  <div class="output-header error-header">stderr</div>
+                  <pre class="output-content error-content">{{ error() }}</pre>
+                </div>
+              }
+              @if (executionTime() > 0) {
+                <div class="execution-time-info">Время выполнения: {{ executionTime() }}с</div>
+              }
+            }
+          </div>
+        }
+
+        @if (activeTerminalTab() === 'problems') {
+          <div class="terminal-output" #problemsContainer>
+            @if (systemLogs().length === 0) {
+              <div class="terminal-empty">
+                <p>Нет проблем</p>
+                <p class="terminal-hint">Системные логи и предупреждения появятся здесь</p>
+              </div>
+            } @else {
+              @for (log of systemLogs(); track $index) {
+                <div class="log-line" [class.log-error]="isErrorLog(log)" [class.log-warning]="isWarningLog(log)">
+                  {{ log }}
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="floating-chat" [class.open]="isChatOpen()">
+    @if (isChatOpen()) {
+      <div class="floating-chat-window">
+        <div class="floating-chat-header">
+          <div>
+            <div class="chat-title">Чат проекта</div>
+          </div>
+          <button class="floating-chat-close" type="button" title="Свернуть чат" (click)="toggleChat()">x</button>
         </div>
+        <app-chat [projectId]="projectId" [compact]="true"></app-chat>
+      </div>
+    }
+    <button class="floating-chat-button" type="button" title="Открыть чат" (click)="toggleChat()">
+      <span>msg</span>
+    </button>
+  </div>
+
+  <div class="editor-status-bar">
+    <div class="status-left">
+      <span>{{ file.fileName }}</span>
+      @if (hasChanges()) {
+        <span class="status-dirty">Unsaved</span>
+      } @else {
+        <span>Saved</span>
       }
+      @if (isFileLocked()) {
+        <span class="status-lock">Locked by {{ lockedByUser() }}</span>
+      }
+    </div>
+    <div class="status-right">
+      <span>Ln {{ cursorPosition().line }}, Col {{ cursorPosition().column }}</span>
+      <span>{{ getLanguage() }}</span>
+      <span>{{ canEdit && !isFileLocked() ? 'Editable' : 'Read-only' }}</span>
     </div>
   </div>
 </div>
 
-<!-- Диалог требования подписки -->
 @if (showSubscriptionRequired()) {
   <div class="subscription-dialog-overlay" (click)="closeSubscriptionDialog()">
     <div class="subscription-dialog" (click)="$event.stopPropagation()">
-      <div class="subscription-dialog-icon">🔒</div>
+      <div class="subscription-dialog-icon">Lock</div>
       <h3>Требуется подписка</h3>
       <p>Для доступа к уровню <strong>{{ requiredTierName() }}</strong> необходима подписка.</p>
       <div class="subscription-dialog-actions">

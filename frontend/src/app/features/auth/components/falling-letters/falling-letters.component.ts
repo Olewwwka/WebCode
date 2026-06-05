@@ -29,12 +29,17 @@ import { CommonModule } from '@angular/common';
       pointer-events: none;
       overflow: hidden;
       z-index: 0;
+      --falling-letter-opacity: 0.18;
+    }
+
+    :root[data-theme='light'] .falling-letters-container {
+      --falling-letter-opacity: 0.08;
     }
 
     .falling-letter {
       position: absolute;
       top: -50px;
-      color: white;
+      color: var(--app-text);
       font-size: 1.5rem;
       font-weight: 600;
       font-family: monospace;
@@ -48,13 +53,13 @@ import { CommonModule } from '@angular/common';
         opacity: 0;
       }
       5% {
-        opacity: 0.2;
+        opacity: var(--falling-letter-opacity);
       }
       50% {
-        opacity: 0.2;
+        opacity: var(--falling-letter-opacity);
       }
       95% {
-        opacity: 0.2;
+        opacity: var(--falling-letter-opacity);
       }
       100% {
         transform: translateY(100vh) rotate(360deg);

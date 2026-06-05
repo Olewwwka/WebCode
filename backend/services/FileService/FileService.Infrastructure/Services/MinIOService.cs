@@ -15,11 +15,13 @@ public class MinIOOptions
     public bool UseSSL { get; set; } = false;
     public string BucketName { get; set; } = "project-files";
     public string Region { get; set; } = "us-east-1";
+    public string PublicEndpoint { get; set; } = string.Empty;
 }
 
 public class MinIOService : IMinIOService, IDisposable
 {
     private readonly IMinioClient _minioClient;
+    private readonly IMinioClient _presignClient;
     private readonly MinIOOptions _options;
     private readonly ILogger<MinIOService> _logger;
     private readonly string _bucketName;
@@ -35,6 +37,8 @@ public class MinIOService : IMinIOService, IDisposable
             .WithCredentials(_options.AccessKey, _options.SecretKey)
             .WithSSL(_options.UseSSL)
             .Build();
+
+        _presignClient = BuildPresignClient();
 
         _ = EnsureBucketExistsAsync();
     }
@@ -78,8 +82,7 @@ public class MinIOService : IMinIOService, IDisposable
                 .WithObject(objectName)
                 .WithExpiry(expirationMinutes * 60);
 
-            var url = await _minioClient.PresignedPutObjectAsync(args);
-            return url;
+            return await _presignClient.PresignedPutObjectAsync(args);
         }
         catch (Exception ex)
         {
@@ -100,8 +103,7 @@ public class MinIOService : IMinIOService, IDisposable
                 .WithObject(objectName)
                 .WithExpiry(expirationSeconds);
 
-            var url = await _minioClient.PresignedGetObjectAsync(args);
-            return url;
+            return await _presignClient.PresignedGetObjectAsync(args);
         }
         catch (Exception ex)
         {
@@ -231,6 +233,25 @@ public class MinIOService : IMinIOService, IDisposable
     public void Dispose()
     {
         _minioClient?.Dispose();
+        _presignClient?.Dispose();
+    }
+
+    private IMinioClient BuildPresignClient()
+    {
+        if (string.IsNullOrWhiteSpace(_options.PublicEndpoint))
+        {
+            return _minioClient;
+        }
+
+        if (!Uri.TryCreate(_options.PublicEndpoint, UriKind.Absolute, out var publicBase))
+        {
+            return _minioClient;
+        }
+
+        return new MinioClient()
+            .WithEndpoint(publicBase.Host, publicBase.IsDefaultPort ? (publicBase.Scheme == "https" ? 443 : 80) : publicBase.Port)
+            .WithCredentials(_options.AccessKey, _options.SecretKey)
+            .WithSSL(publicBase.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase))
+            .Build();
     }
 }
-

@@ -8,7 +8,7 @@ import { ChatMessageDto } from '../models/chat.dto';
 })
 export class ChatSignalRService {
   private hubConnection?: HubConnection;
-  private readonly API_URL = 'http://localhost:5000';
+  private readonly API_URLS = ['http://localhost:5000', 'http://localhost:5005'];
   private readonly ACCESS_TOKEN_KEY = 'access_token';
 
   messageReceived$ = new Subject<{ chatId: string; message: ChatMessageDto }>();
@@ -27,33 +27,30 @@ export class ChatSignalRService {
       return;
     }
 
-    this.hubConnection = new HubConnectionBuilder()
-      .withUrl(`${this.API_URL}/hubs/chat`, {
-        accessTokenFactory: () => token,
-        withCredentials: true
-      })
-      .withAutomaticReconnect()
-      .build();
+    let lastError: unknown;
 
-    this.hubConnection.on('messageReceived', (chatId: string, message: ChatMessageDto) => {
-      this.ngZone.run(() => {
-        this.messageReceived$.next({ chatId, message });
-      });
-    });
+    for (const apiUrl of this.API_URLS) {
+      this.hubConnection = new HubConnectionBuilder()
+        .withUrl(`${apiUrl}/hubs/chat`, {
+          accessTokenFactory: () => token,
+          withCredentials: true
+        })
+        .withAutomaticReconnect()
+        .build();
 
-    this.hubConnection.on('messageRead', (data: { chatId: string; userId: string; readAt: string }) => {
-      this.ngZone.run(() => {
-        this.messageRead$.next(data);
-      });
-    });
+      this.registerHandlers();
 
-    this.hubConnection.on('presenceUpdated', (data: { userId: string; isOnline: boolean; lastSeenAt?: string }) => {
-      this.ngZone.run(() => {
-        this.presenceUpdated$.next(data);
-      });
-    });
+      try {
+        await this.hubConnection.start();
+        return;
+      } catch (error) {
+        lastError = error;
+        console.warn(`Chat hub unavailable at ${apiUrl}:`, error);
+        this.hubConnection = undefined;
+      }
+    }
 
-    await this.hubConnection.start();
+    throw lastError;
   }
 
   async joinChat(chatId: string): Promise<void> {
@@ -81,5 +78,29 @@ export class ChatSignalRService {
       await this.connect();
     }
     await this.hubConnection?.invoke('MarkRead', chatId, readAt);
+  }
+
+  private registerHandlers(): void {
+    if (!this.hubConnection) {
+      return;
+    }
+
+    this.hubConnection.on('messageReceived', (chatId: string, message: ChatMessageDto) => {
+      this.ngZone.run(() => {
+        this.messageReceived$.next({ chatId, message });
+      });
+    });
+
+    this.hubConnection.on('messageRead', (data: { chatId: string; userId: string; readAt: string }) => {
+      this.ngZone.run(() => {
+        this.messageRead$.next(data);
+      });
+    });
+
+    this.hubConnection.on('presenceUpdated', (data: { userId: string; isOnline: boolean; lastSeenAt?: string }) => {
+      this.ngZone.run(() => {
+        this.presenceUpdated$.next(data);
+      });
+    });
   }
 }

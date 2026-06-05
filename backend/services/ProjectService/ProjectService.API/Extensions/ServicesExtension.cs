@@ -12,7 +12,7 @@ namespace ProjectService.API.Extensions;
 
 public static class ServicesExtension
 {
-    public static IServiceCollection AddProjectServices(this IServiceCollection services)
+    public static IServiceCollection AddProjectServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IProjectMemberRepository, ProjectMemberRepository>();
@@ -28,6 +28,12 @@ public static class ServicesExtension
         services.AddHttpClient<IFileHistoryService, FileHistoryService>(client =>
         {
             client.BaseAddress = new Uri("http://localhost:5003/");
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+
+        services.AddHttpClient<IProjectFileBootstrapService, ProjectFileBootstrapService>(client =>
+        {
+            client.BaseAddress = new Uri(configuration["FileService:BaseUrl"] ?? "http://localhost:5003/");
             client.Timeout = TimeSpan.FromSeconds(10);
         });
 
@@ -53,4 +59,3 @@ public static class ServicesExtension
         return services;
     }
 }
-

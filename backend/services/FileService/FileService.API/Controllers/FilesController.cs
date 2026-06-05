@@ -50,6 +50,22 @@ public class FilesController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("bootstrap")]
+    [AllowAnonymous]
+    public async Task<IActionResult> CreateInitialProjectFiles(
+        Guid projectId,
+        [FromBody] CreateInitialProjectFilesRequest request,
+        CancellationToken cancellationToken)
+    {
+        var command = new CreateInitialProjectFilesCommand(
+            projectId,
+            request.OwnerId,
+            request.Language);
+
+        await _mediator.Send(command, cancellationToken);
+        return Ok();
+    }
+
     [HttpPost("{fileId}/complete")]
     public async Task<IActionResult> CompleteFileUpload(
         Guid projectId,
@@ -234,4 +250,3 @@ public class FilesController : ControllerBase
         return null;
     }
 }
-

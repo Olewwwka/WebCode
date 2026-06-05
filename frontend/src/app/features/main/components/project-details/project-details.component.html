@@ -184,7 +184,8 @@
                       @for (member of members(); track member.id) {
                         <div class="member-card">
                           <div class="member-info">
-                            <div class="member-id">ID: {{ member.userId }}</div>
+                            <div class="member-id">{{ getMemberDisplayName(member.userId) }}</div>
+                            <div class="member-joined">{{ member.userId }}</div>
                             <div class="member-role">{{ getRoleName(member.role) }}</div>
                             <div class="member-permissions">
                               <span class="permissions-label">Права:</span>

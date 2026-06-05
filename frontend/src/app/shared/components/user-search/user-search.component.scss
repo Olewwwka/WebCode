@@ -1,6 +1,6 @@
 .user-search {
-    background-color: rgba(0, 0, 0, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background-color: color-mix(in srgb, var(--app-bg) 82%, transparent);
+    border: 1px solid var(--app-control-border);
     border-radius: 12px;
     backdrop-filter: blur(10px);
     padding: 1.5rem;
@@ -15,7 +15,7 @@
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
-    color: #ffffff;
+    color: var(--app-text);
   }
   
   .search-input-container {
@@ -26,21 +26,21 @@
   .search-input {
     width: 100%;
     padding: 0.75rem 1rem;
-    background-color: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background-color: var(--app-control-hover);
+    border: 1px solid var(--app-control-border);
     border-radius: 8px;
-    color: #ffffff;
+    color: var(--app-text);
     font-size: 0.9rem;
     outline: none;
     transition: all 0.3s ease;
   
     &::placeholder {
-      color: rgba(255, 255, 255, 0.5);
+      color: var(--app-text-subtle);
     }
   
     &:focus {
-      border-color: rgba(255, 255, 255, 0.4);
-      background-color: rgba(255, 255, 255, 0.15);
+      border-color: var(--app-control-border);
+      background-color: var(--app-control-hover);
     }
   }
   
@@ -50,7 +50,7 @@
     top: 50%;
     transform: translateY(-50%);
     font-size: 0.875rem;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--app-text-subtle);
   }
   
   .search-results {
@@ -61,7 +61,7 @@
   .empty-state {
     padding: 2rem;
     text-align: center;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--app-text-subtle);
     font-size: 0.9rem;
   }
   
@@ -75,7 +75,7 @@
     transition: background-color 0.2s ease;
   
     &:hover {
-      background-color: rgba(255, 255, 255, 0.05);
+      background-color: var(--app-control-bg);
     }
   
     &:last-child {
@@ -87,7 +87,7 @@
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: var(--app-control-hover);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -104,7 +104,7 @@
   .avatar-initials {
     font-size: 0.9rem;
     font-weight: 600;
-    color: #ffffff;
+    color: var(--app-text);
   }
   
   .user-info {
@@ -115,7 +115,7 @@
   .user-name {
     font-size: 0.9rem;
     font-weight: 500;
-    color: #ffffff;
+    color: var(--app-text);
     margin-bottom: 0.25rem;
     white-space: nowrap;
     overflow: hidden;
@@ -124,7 +124,7 @@
   
   .user-status {
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--app-text-subtle);
   
     &.online {
       color: #4ade80;
@@ -133,7 +133,7 @@
   
   .friend-status-badge {
     font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--app-text-muted);
     margin-top: 0.25rem;
   }
   
@@ -144,18 +144,18 @@
   
   .add-friend-btn {
     padding: 0.5rem 1rem;
-    background-color: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background-color: var(--app-control-hover);
+    border: 1px solid var(--app-control-border);
     border-radius: 6px;
-    color: #ffffff;
+    color: var(--app-text);
     font-size: 0.875rem;
     cursor: pointer;
     transition: all 0.3s ease;
     white-space: nowrap;
   
     &:hover {
-      background-color: rgba(255, 255, 255, 0.2);
-      border-color: rgba(255, 255, 255, 0.3);
+      background-color: var(--app-control-hover);
+      border-color: var(--app-control-border);
     }
   
     &:active {
@@ -165,7 +165,7 @@
   
   .status-text {
     font-size: 0.875rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--app-text-muted);
     padding: 0.5rem 1rem;
   }
   
@@ -179,7 +179,7 @@
   }
   
   .search-results::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--app-control-hover);
     border-radius: 3px;
   
     &:hover {

@@ -4,8 +4,8 @@
   top: 80px;
   width: 300px;
   max-height: calc(100vh - 100px);
-  background-color: rgba(0, 0, 0, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: color-mix(in srgb, var(--app-bg) 82%, transparent);
+  border: 1px solid var(--app-control-border);
   border-radius: 12px;
   backdrop-filter: blur(10px);
   overflow: hidden;
@@ -15,39 +15,39 @@
 
 .project-search-header {
   padding: 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .project-search-title {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--app-text);
 }
 
 .search-input-container {
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .search-input {
   width: 100%;
   padding: 0.75rem 1rem;
-  background-color: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: var(--app-control-hover);
+  border: 1px solid var(--app-control-border);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--app-text);
   font-size: 0.9rem;
   transition: all 0.3s ease;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--app-text-subtle);
   }
 
   &:focus {
     outline: none;
-    border-color: rgba(255, 255, 255, 0.4);
-    background-color: rgba(255, 255, 255, 0.15);
+    border-color: var(--app-control-border);
+    background-color: var(--app-control-hover);
   }
 }
 
@@ -61,7 +61,7 @@
 .empty-state {
   padding: 2rem;
   text-align: center;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--app-text-subtle);
   font-size: 0.9rem;
 }
 
@@ -69,14 +69,14 @@
   padding: 1rem;
   border-radius: 8px;
   margin-bottom: 0.5rem;
-  background-color: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--app-control-bg);
+  border: 1px solid var(--app-border);
   transition: all 0.2s ease;
   cursor: pointer;
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.2);
+    background-color: var(--app-control-hover);
+    border-color: var(--app-control-border);
     transform: translateY(-2px);
   }
 
@@ -94,13 +94,13 @@
 .project-name {
   font-size: 1rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--app-text);
   margin-bottom: 0.25rem;
 }
 
 .project-description {
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--app-text-muted);
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -138,9 +138,9 @@
   }
 
   &.private {
-    background-color: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.7);
+    background-color: var(--app-control-hover);
+    border: 1px solid var(--app-control-border);
+    color: var(--app-text-muted);
   }
 }
 
@@ -154,11 +154,12 @@
 }
 
 .projects-list-content::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--app-control-hover);
   border-radius: 3px;
 
   &:hover {
     background: rgba(255, 255, 255, 0.3);
   }
 }
+
 

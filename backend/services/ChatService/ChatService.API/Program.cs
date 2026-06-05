@@ -1,13 +1,23 @@
-﻿using ChatService.API.Extensions;
+using ChatService.API.Extensions;
 using ChatService.API.Hubs;
 using ChatService.BLL.Extensions;
 using ChatService.BLL.Services;
 using ChatService.DAL.Extensions;
+using ChatService.DAL.Persistence;
 using ChatService.DAL.Persistence.Repositories;
+using Microsoft.EntityFrameworkCore;
 using Shared.Contracts.Events;
 using Shared.Infrastructure.Messaging;
 
+#if DEBUG
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    EnvironmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environments.Development
+});
+#else
 var builder = WebApplication.CreateBuilder(args);
+#endif
 
 builder.Services.AddCors(options =>
 {
@@ -35,8 +45,12 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<ChatService.DAL.Persistence.ChatDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    var db = scope.ServiceProvider.GetRequiredService<ChatDbContext>();
+
+    if (!await TableExistsAsync(db, "Conversations"))
+    {
+        await db.Database.MigrateAsync();
+    }
 }
 
 var scopeFactory = app.Services.GetRequiredService<IServiceScopeFactory>();
@@ -104,3 +118,30 @@ app.MapHub<ChatHub>("/hubs/chat")
     .RequireAuthorization();
 
 app.Run();
+
+static async Task<bool> TableExistsAsync(ChatDbContext dbContext, string tableName)
+{
+    await using var connection = dbContext.Database.GetDbConnection();
+
+    if (connection.State != System.Data.ConnectionState.Open)
+    {
+        await connection.OpenAsync();
+    }
+
+    await using var command = connection.CreateCommand();
+    command.CommandText = """
+        SELECT EXISTS (
+            SELECT 1
+            FROM information_schema.tables
+            WHERE table_schema = 'public' AND lower(table_name) = lower(@tableName)
+        );
+        """;
+
+    var parameter = command.CreateParameter();
+    parameter.ParameterName = "tableName";
+    parameter.Value = tableName;
+    command.Parameters.Add(parameter);
+
+    var result = await command.ExecuteScalarAsync();
+    return result is true;
+}

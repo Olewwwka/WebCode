@@ -28,12 +28,19 @@ public class SubscriptionServiceImpl : ISubscriptionService
 
     public async Task<Core.Entities.Subscription?> GetUserSubscriptionAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        return await _repository.GetByUserIdAsync(userId, cancellationToken);
+        var subscription = await _repository.GetByUserIdAsync(userId, cancellationToken);
+
+        if (subscription?.StripeCustomerId != null)
+        {
+            subscription = await RefreshFromStripeIfNeededAsync(subscription, cancellationToken);
+        }
+
+        return subscription;
     }
 
     public async Task<SubscriptionTier> GetUserTierAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var subscription = await _repository.GetByUserIdAsync(userId, cancellationToken);
+        var subscription = await GetUserSubscriptionAsync(userId, cancellationToken);
 
         if (subscription == null || subscription.Status != SubscriptionStatus.Active)
         {
@@ -100,6 +107,74 @@ public class SubscriptionServiceImpl : ISubscriptionService
         }
 
         return await _stripeService.CreatePortalSessionAsync(subscription.StripeCustomerId, returnUrl, cancellationToken);
+    }
+
+    private async Task<Core.Entities.Subscription> RefreshFromStripeIfNeededAsync(
+        Core.Entities.Subscription subscription,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(subscription.StripeSubscriptionId) &&
+            subscription.Status == SubscriptionStatus.Active &&
+            subscription.Tier != SubscriptionTier.Bronze)
+        {
+            return subscription;
+        }
+
+        var stripeSubscription = await _stripeService.GetLatestSubscriptionAsync(
+            subscription.StripeCustomerId!,
+            cancellationToken);
+
+        if (stripeSubscription == null)
+        {
+            return subscription;
+        }
+
+        subscription.StripeSubscriptionId = stripeSubscription.Id;
+        subscription.Status = stripeSubscription.Status switch
+        {
+            "active" => SubscriptionStatus.Active,
+            "trialing" => SubscriptionStatus.Active,
+            "past_due" => SubscriptionStatus.PastDue,
+            "canceled" => SubscriptionStatus.Canceled,
+            "unpaid" => SubscriptionStatus.PastDue,
+            _ => subscription.Status
+        };
+
+        subscription.Tier = MapTierFromStripePrice(stripeSubscription) ?? subscription.Tier;
+
+        if (stripeSubscription.CurrentPeriodStart != default)
+        {
+            subscription.StartDate = stripeSubscription.CurrentPeriodStart;
+        }
+
+        if (stripeSubscription.CurrentPeriodEnd != default)
+        {
+            subscription.EndDate = stripeSubscription.CurrentPeriodEnd;
+        }
+
+        await _repository.UpdateAsync(subscription, cancellationToken);
+
+        return subscription;
+    }
+
+    private static SubscriptionTier? MapTierFromStripePrice(Stripe.Subscription stripeSubscription)
+    {
+        var priceId = stripeSubscription.Items?.Data?.FirstOrDefault()?.Price?.Id;
+        var nickname = stripeSubscription.Items?.Data?.FirstOrDefault()?.Price?.Nickname;
+
+        var source = $"{priceId} {nickname}".ToLowerInvariant();
+
+        if (source.Contains("gold"))
+        {
+            return SubscriptionTier.Gold;
+        }
+
+        if (source.Contains("silver"))
+        {
+            return SubscriptionTier.Silver;
+        }
+
+        return null;
     }
 
     public async Task HandleWebhookAsync(string json, string signature, CancellationToken cancellationToken = default)

@@ -191,6 +191,15 @@ public class CollaborationHub : Hub
         var token = GetAccessToken();
         await _fileHistoryService.RecordChangeAsync(projectId, fileId, userId, userName, content, previousContent, 1, content.Split('\n').Length, token);
         
+        var released = await _state.ReleaseEditLockAsync(projectId, fileId, userId);
+        if (released)
+        {
+            await Clients.Group(FileGroup(projectId, fileId))
+                .SendAsync("FileLockReleased", new { FileId = fileId, UserId = userId });
+            await Clients.Group(ProjectGroup(projectId))
+                .SendAsync("FileLockReleased", new { FileId = fileId, UserId = userId });
+        }
+
         await Clients.Caller.SendAsync("FileSaved", new { FileId = fileId, Timestamp = DateTime.UtcNow });
     }
 

@@ -1,57 +1,37 @@
-<div 
-  class="tree-node"
-  [style.padding-left.px]="level * 16"
-  (mouseenter)="isHovered.set(true)"
-  (mouseleave)="isHovered.set(false)">
-  
+<div class="tree-node" [style.padding-left.px]="level * 14">
   <div class="presence-stripes" *ngIf="presence().length">
-    <span 
-      class="presence-bar" 
-      *ngFor="let p of presence()"
-      [style.background]="p.color">
-    </span>
+    <span class="presence-bar" *ngFor="let p of presence()" [style.background]="p.color"></span>
   </div>
-  
-  <div 
+
+  <div
     class="node-content"
     [class.has-children]="hasChildren()"
-    [class.expanded]="expanded()"
+    [class.expanded]="isExpanded()"
+    [class.selected]="isSelected()"
     [attr.title]="presence().length ? presenceTooltip() : node.filePath"
     (click)="hasChildren() ? toggleExpand() : selectFile()"
     (contextmenu)="onRightClick($event)">
-    
-    <!-- Иконка раскрытия/сворачивания для папок -->
-    <span 
-      class="expand-icon" 
-      *ngIf="hasChildren()"
-      (click)="toggleExpand(); $event.stopPropagation()">
-      <span class="chevron" [class.expanded]="expanded()">▶</span>
+    <span class="expand-icon" *ngIf="hasChildren()" (click)="toggleExpand(); $event.stopPropagation()">
+      <span class="chevron" [class.expanded]="isExpanded()">›</span>
     </span>
     <span class="expand-spacer" *ngIf="!hasChildren()"></span>
-    
-    <!-- Иконка файла/папки -->
-    <span class="file-icon">
+
+    <span class="file-icon" [class.folder]="hasChildren()">
       @if (hasChildren()) {
-        <span class="folder-icon">📁</span>
+        {{ isExpanded() ? 'dir' : 'dir' }}
       } @else {
-        <span>{{ getFileIcon(node.fileName) }}</span>
+        {{ getFileIcon(node.fileName) }}
       }
     </span>
-    
-    <!-- Имя файла -->
-    <span class="file-name" [title]="node.filePath">
-      {{ node.fileName }}
-    </span>
 
-    <!-- Размер файла (только для файлов) -->
+    <span class="file-name" [title]="node.filePath">{{ node.fileName }}</span>
+
     @if (!hasChildren()) {
       <span class="file-size">{{ formatFileSize(node.fileSize) }}</span>
     }
-    
   </div>
-  
-  <!-- Дочерные элементы -->
-  @if (expanded() && hasChildren()) {
+
+  @if (isExpanded() && hasChildren()) {
     <div class="children">
       <app-file-tree-node-vscode
         *ngFor="let child of node.children"
@@ -61,6 +41,9 @@
         [canCreate]="canCreate"
         [level]="level + 1"
         [presenceByFile]="presenceByFile"
+        [selectedFileId]="selectedFileId"
+        [forceExpanded]="forceExpanded"
+        [collapseVersion]="collapseVersion"
         (fileDeleted)="fileDeleted.emit()"
         (createFile)="createFile.emit($event)"
         (fileSelected)="fileSelected.emit($event)"
@@ -69,4 +52,3 @@
     </div>
   }
 </div>
-

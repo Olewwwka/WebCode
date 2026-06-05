@@ -1,4 +1,4 @@
-﻿using FileService.API.Extensions;
+using FileService.API.Extensions;
 using FileService.API.Middlewares;
 using FileService.Application.EventHandlers;
 using FileService.Infrastructure;
@@ -6,7 +6,15 @@ using Microsoft.EntityFrameworkCore;
 using Shared.Contracts.Events;
 using Shared.Infrastructure.Messaging;
 
+#if DEBUG
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    EnvironmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environments.Development
+});
+#else
 var builder = WebApplication.CreateBuilder(args);
+#endif
 
 builder.Services.AddCors(options =>
 {

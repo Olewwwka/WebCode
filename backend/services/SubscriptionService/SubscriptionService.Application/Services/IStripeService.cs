@@ -8,6 +8,7 @@ public interface IStripeService
     Task<CreateCheckoutSessionResult> CreateCheckoutSessionAsync(string customerId, SubscriptionTier tier, string successUrl, string cancelUrl, CancellationToken cancellationToken = default);
     Task<string> CreatePortalSessionAsync(string customerId, string returnUrl, CancellationToken cancellationToken = default);
     Task CancelSubscriptionAsync(string subscriptionId, CancellationToken cancellationToken = default);
+    Task<Stripe.Subscription?> GetLatestSubscriptionAsync(string customerId, CancellationToken cancellationToken = default);
 }
 
 public record CreateCheckoutSessionResult(string SessionId, string Url);

@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -12,12 +12,13 @@ namespace Shared.Infrastructure.Messaging;
 
 public class RabbitMQEventConsumer : BackgroundService
 {
-    private readonly IConnection _connection;
-    private IModel _channel;
+    private IConnection? _connection;
+    private IModel? _channel;
     private readonly ILogger<RabbitMQEventConsumer> _logger;
     private readonly IEventConsumerRegistry _registry;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly JsonSerializerOptions _jsonOptions;
+    private readonly RabbitMQOptions _rabbitMqOptions;
     private readonly string _queueName;
     private readonly string _serviceName;
     private readonly string _exchange;
@@ -40,44 +41,87 @@ public class RabbitMQEventConsumer : BackgroundService
         _serviceName = serviceName;
         _exchange = exchange;
         _routingKeyPattern = routingKeyPattern;
+        _rabbitMqOptions = rabbitMqOptions.Value;
 
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             PropertyNameCaseInsensitive = true
         };
+    }
 
-        var factory = new ConnectionFactory
+    private ConnectionFactory CreateConnectionFactory()
+    {
+        return new ConnectionFactory
         {
-            HostName = rabbitMqOptions.Value.HostName,
-            Port = rabbitMqOptions.Value.Port,
-            UserName = rabbitMqOptions.Value.UserName,
-            Password = rabbitMqOptions.Value.Password,
-            VirtualHost = rabbitMqOptions.Value.VirtualHost,
-            RequestedConnectionTimeout = TimeSpan.FromSeconds(rabbitMqOptions.Value.ConnectionTimeout),
-            RequestedHeartbeat = TimeSpan.FromSeconds(rabbitMqOptions.Value.RequestedHeartbeat)
+            HostName = _rabbitMqOptions.HostName,
+            Port = _rabbitMqOptions.Port,
+            UserName = _rabbitMqOptions.UserName,
+            Password = _rabbitMqOptions.Password,
+            VirtualHost = _rabbitMqOptions.VirtualHost,
+            RequestedConnectionTimeout = TimeSpan.FromSeconds(_rabbitMqOptions.ConnectionTimeout),
+            RequestedHeartbeat = TimeSpan.FromSeconds(_rabbitMqOptions.RequestedHeartbeat)
         };
+    }
 
-        _connection = factory.CreateConnection();
-        _channel = _connection.CreateModel();
+    private async Task EnsureConnectedAsync(CancellationToken stoppingToken)
+    {
+        if (_connection is { IsOpen: true } && _channel is { IsOpen: true })
+        {
+            return;
+        }
 
-        SetupQueue();
+        var attempt = 0;
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            attempt++;
+
+            try
+            {
+                DisposeConnectionResources();
+
+                var factory = CreateConnectionFactory();
+                _connection = factory.CreateConnection();
+                _channel = _connection.CreateModel();
+
+                SetupQueue();
+
+                _logger.LogInformation(
+                    "RabbitMQ consumer connected for queue {QueueName} on attempt {Attempt}",
+                    _queueName,
+                    attempt);
+
+                return;
+            }
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+            {
+                var delay = TimeSpan.FromSeconds(Math.Min(attempt * 2, 15));
+
+                _logger.LogWarning(
+                    ex,
+                    "Failed to connect RabbitMQ consumer for queue {QueueName} (attempt {Attempt}). Retrying in {DelaySeconds}s",
+                    _queueName,
+                    attempt,
+                    delay.TotalSeconds);
+
+                await Task.Delay(delay, stoppingToken);
+            }
+        }
     }
 
     private void SetupQueue()
     {
         var dlqName = $"{_queueName}.dlq";
-        
-        
+
         TryWithChannelRecovery(() =>
         {
-            _channel.ExchangeDeclare(_exchange, ExchangeType.Topic, durable: true, autoDelete: false);
+            _channel!.ExchangeDeclare(_exchange, ExchangeType.Topic, durable: true, autoDelete: false);
         });
 
-        
         TryWithChannelRecovery(() =>
         {
-            _channel.QueueDeclare(
+            _channel!.QueueDeclare(
                 queue: dlqName,
                 durable: true,
                 exclusive: false,
@@ -85,7 +129,6 @@ public class RabbitMQEventConsumer : BackgroundService
                 arguments: null);
         }, logWarning: true, warningMessage: $"Failed to declare DLQ {dlqName}, continuing...");
 
-        
         var arguments = new Dictionary<string, object>
         {
             { "x-dead-letter-exchange", "" },
@@ -93,25 +136,21 @@ public class RabbitMQEventConsumer : BackgroundService
             { "x-message-ttl", 300000 }
         };
 
-        
         var declared = false;
-        
-        
+
         if (TryWithChannelRecovery(() =>
         {
-            _channel.QueueDeclarePassive(_queueName);
+            _channel!.QueueDeclarePassive(_queueName);
             _logger.LogInformation("Queue {QueueName} already exists, using existing queue.", _queueName);
             declared = true;
         }, catchOperationInterrupted: true))
         {
-            
         }
         else if (!declared)
         {
-            
             if (TryWithChannelRecovery(() =>
             {
-                _channel.QueueDeclare(
+                _channel!.QueueDeclare(
                     queue: _queueName,
                     durable: true,
                     exclusive: false,
@@ -121,14 +160,12 @@ public class RabbitMQEventConsumer : BackgroundService
                 declared = true;
             }, catchOperationInterrupted: true))
             {
-                
             }
             else if (!declared)
             {
-                
                 TryWithChannelRecovery(() =>
                 {
-                    _channel.QueueDeclare(
+                    _channel!.QueueDeclare(
                         queue: _queueName,
                         durable: true,
                         exclusive: false,
@@ -144,12 +181,15 @@ public class RabbitMQEventConsumer : BackgroundService
         {
             TryWithChannelRecovery(() =>
             {
-                _channel.QueueBind(
+                _channel!.QueueBind(
                     queue: _queueName,
                     exchange: _exchange,
                     routingKey: _routingKeyPattern);
-                _logger.LogInformation("Queue {QueueName} bound to exchange {Exchange} with pattern {Pattern}",
-                    _queueName, _exchange, _routingKeyPattern);
+                _logger.LogInformation(
+                    "Queue {QueueName} bound to exchange {Exchange} with pattern {Pattern}",
+                    _queueName,
+                    _exchange,
+                    _routingKeyPattern);
             });
         }
     }
@@ -176,7 +216,6 @@ public class RabbitMQEventConsumer : BackgroundService
             {
                 _logger.LogWarning(ex, "Channel was closed, recreating channel");
                 RecreateChannel();
-                
                 continue;
             }
             catch (Exception ex) when (logWarning)
@@ -194,6 +233,12 @@ public class RabbitMQEventConsumer : BackgroundService
 
     private void EnsureChannelOpen()
     {
+        if (_connection == null || !_connection.IsOpen)
+        {
+            throw new InvalidOperationException(
+                $"RabbitMQ connection for queue {_queueName} is not available.");
+        }
+
         if (_channel == null || _channel.IsClosed)
         {
             RecreateChannel();
@@ -209,19 +254,27 @@ public class RabbitMQEventConsumer : BackgroundService
         }
         catch
         {
-            
+        }
+
+        if (_connection == null || !_connection.IsOpen)
+        {
+            throw new InvalidOperationException(
+                $"RabbitMQ connection for queue {_queueName} is not available.");
         }
 
         _channel = _connection.CreateModel();
-        
-        
         _channel.ExchangeDeclare(_exchange, ExchangeType.Topic, durable: true, autoDelete: false);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var consumer = new EventingBasicConsumer(_channel);
-        consumer.Received += async (model, ea) =>
+        await EnsureConnectedAsync(stoppingToken);
+
+        var channel = _channel ?? throw new InvalidOperationException(
+            $"RabbitMQ channel for queue {_queueName} was not initialized.");
+
+        var consumer = new EventingBasicConsumer(channel);
+        consumer.Received += async (_, ea) =>
         {
             var body = ea.Body.ToArray();
             var message = Encoding.UTF8.GetString(body);
@@ -233,7 +286,7 @@ public class RabbitMQEventConsumer : BackgroundService
                 if (envelope == null)
                 {
                     _logger.LogWarning("Failed to deserialize event envelope");
-                    _channel.BasicNack(deliveryTag, false, false); 
+                    channel.BasicNack(deliveryTag, false, false);
                     return;
                 }
 
@@ -245,18 +298,16 @@ public class RabbitMQEventConsumer : BackgroundService
 
                 if (isProcessed)
                 {
-                    _logger.LogInformation("Event {EventId} already processed, skipping",
-                        envelope.EventId);
-                    _channel.BasicAck(deliveryTag, false);
+                    _logger.LogInformation("Event {EventId} already processed, skipping", envelope.EventId);
+                    channel.BasicAck(deliveryTag, false);
                     return;
                 }
 
                 var handler = _registry.GetHandler(envelope.Type);
                 if (handler == null)
                 {
-                    _logger.LogWarning("No handler registered for event type {EventType}",
-                        envelope.Type);
-                    _channel.BasicNack(deliveryTag, false, false);
+                    _logger.LogWarning("No handler registered for event type {EventType}", envelope.Type);
+                    channel.BasicNack(deliveryTag, false, false);
                     return;
                 }
 
@@ -265,29 +316,30 @@ public class RabbitMQEventConsumer : BackgroundService
                 await processedEventsRepository.MarkAsProcessedAsync(
                     envelope.EventId, _serviceName, stoppingToken);
 
-                _channel.BasicAck(deliveryTag, false);
+                channel.BasicAck(deliveryTag, false);
 
-                _logger.LogDebug("Event {EventId} of type {EventType} processed successfully",
-                    envelope.EventId, envelope.Type);
+                _logger.LogDebug(
+                    "Event {EventId} of type {EventType} processed successfully",
+                    envelope.EventId,
+                    envelope.Type);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error processing event from queue {QueueName}",
-                    _queueName);
+                _logger.LogError(ex, "Error processing event from queue {QueueName}", _queueName);
 
                 var retryCount = GetRetryCount(ea.BasicProperties);
                 if (retryCount < 3)
                 {
-                    _channel.BasicNack(deliveryTag, false, true); 
+                    channel.BasicNack(deliveryTag, false, true);
                 }
                 else
                 {
-                    _channel.BasicNack(deliveryTag, false, false);
+                    channel.BasicNack(deliveryTag, false, false);
                 }
             }
         };
 
-        _channel.BasicConsume(
+        channel.BasicConsume(
             queue: _queueName,
             autoAck: false,
             consumer: consumer);
@@ -308,16 +360,51 @@ public class RabbitMQEventConsumer : BackgroundService
         {
             return retryCount;
         }
+
         return 0;
+    }
+
+    private void DisposeConnectionResources()
+    {
+        try
+        {
+            _channel?.Close();
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            _channel?.Dispose();
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            _connection?.Close();
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            _connection?.Dispose();
+        }
+        catch
+        {
+        }
+
+        _channel = null;
+        _connection = null;
     }
 
     public override void Dispose()
     {
-        _channel?.Close();
-        _channel?.Dispose();
-        _connection?.Close();
-        _connection?.Dispose();
+        DisposeConnectionResources();
         base.Dispose();
     }
 }
-

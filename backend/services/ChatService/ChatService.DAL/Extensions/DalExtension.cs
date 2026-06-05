@@ -18,7 +18,10 @@ public static class DalExtension
 
         services.AddDbContext<ChatDbContext>(options =>
         {
-            options.UseNpgsql(connectionString);
+            options.UseNpgsql(connectionString, npgsqlOptions =>
+            {
+                npgsqlOptions.MigrationsAssembly(typeof(ChatDbContext).Assembly.FullName);
+            });
 
             if (environment.IsDevelopment())
             {

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
@@ -10,7 +10,15 @@ using Shared.Contracts.Events;
 using Shared.Infrastructure.Messaging;
 using System.Text;
 
+#if DEBUG
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    EnvironmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environments.Development
+});
+#else
 var builder = WebApplication.CreateBuilder(args);
+#endif
 
 builder.Services.AddCors(options =>
 {

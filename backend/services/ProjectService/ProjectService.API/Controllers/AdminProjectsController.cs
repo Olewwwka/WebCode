@@ -1,8 +1,10 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ProjectService.Application.Contracts.Requests;
 using ProjectService.Application.UseCases.Commands;
 using ProjectService.Application.UseCases.Queries;
+using System.Security.Claims;
 
 namespace ProjectService.API.Controllers;
 
@@ -41,5 +43,55 @@ public class AdminProjectsController : ControllerBase
         await _mediator.Send(command, cancellationToken);
 
         return NoContent();
+    }
+
+    [HttpPatch("{projectId}")]
+    public async Task<IActionResult> UpdateProject(
+        Guid projectId,
+        [FromBody] UpdateProjectRequest request,
+        CancellationToken cancellationToken)
+    {
+        var adminId = GetUserId();
+        if (adminId == null)
+        {
+            return Unauthorized();
+        }
+
+        var command = new UpdateProjectCommand(
+            projectId,
+            adminId.Value,
+            request.Name,
+            request.Description,
+            request.Language,
+            request.IsPublic
+        );
+
+        var result = await _mediator.Send(command, cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPost("{projectId}/restore")]
+    public async Task<IActionResult> RestoreProject(Guid projectId, CancellationToken cancellationToken)
+    {
+        var adminId = GetUserId();
+        if (adminId == null)
+        {
+            return Unauthorized();
+        }
+
+        var command = new AdminRestoreProjectCommand(projectId, adminId.Value);
+        await _mediator.Send(command, cancellationToken);
+        return NoContent();
+    }
+
+    private Guid? GetUserId()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (Guid.TryParse(userIdClaim, out var userId))
+        {
+            return userId;
+        }
+
+        return null;
     }
 }

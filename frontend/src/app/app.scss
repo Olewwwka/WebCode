@@ -2,13 +2,13 @@
     display: block;
     width: 100%;
     min-height: 100vh;
-    background-color: #000000 !important;
+    background-color: var(--app-bg);
   }
   
   .app-container {
     width: 100%;
     min-height: 100vh;
-    background-color: #000000 !important;
+    background-color: var(--app-bg);
   }
   
   .main-content {

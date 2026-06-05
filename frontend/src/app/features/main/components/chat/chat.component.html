@@ -1,4 +1,4 @@
-<div class="chat-page" [class.terminal-mode]="projectId" *ngIf="!loading; else loadingTpl">
+<div class="chat-page" [class.terminal-mode]="projectId" [class.compact-mode]="compact" *ngIf="!loading; else loadingTpl">
   <section class="chat-area">
     @if (!projectId) {
       <div class="chat-list">
@@ -13,11 +13,7 @@
             <span class="last-message" *ngIf="chat.lastMessage">{{ chat.lastMessage.content }}</span>
           </div>
           <div class="avatars">
-            <span
-              class="avatar"
-              *ngFor="let p of chat.participants"
-              [class.online]="p.isOnline"
-              [title]="onlineLabel(p)">
+            <span class="avatar" *ngFor="let p of chat.participants" [class.online]="p.isOnline" [title]="onlineLabel(p)">
               {{ friendlyName(p) | slice:0:2 | uppercase }}
             </span>
           </div>
@@ -27,7 +23,7 @@
 
     <div class="chat-pane" *ngIf="selectedChat; else emptyChat">
       <header class="chat-header">
-        <div class="title">💬 {{ chatTitle(selectedChat!) }}</div>
+        <div class="title">{{ chatTitle(selectedChat!) }}</div>
         <div class="presence">
           <span *ngFor="let p of selectedChat!.participants" class="presence-item">
             <span class="dot" [class.online]="p.isOnline"></span>
@@ -37,21 +33,26 @@
       </header>
 
       <div class="messages" #messagesContainer>
-        <div
-          class="message"
-          *ngFor="let m of messages"
-          [class.mine]="m.senderId === currentUserId">
-          <div class="bubble">
-            <div class="meta">
-              <span class="sender">{{ resolveName(m.senderId) }}</span>
-              <span class="time">{{ m.createdAt | date:'short' }}</span>
+        @if (!messages.length) {
+          <div class="messages-empty">Сообщений пока нет</div>
+        } @else {
+          <div class="message" *ngFor="let m of messages" [class.mine]="m.senderId === currentUserId">
+            <div class="bubble">
+              <div class="meta">
+                <span class="sender">{{ resolveName(m.senderId) }}</span>
+                <span class="time">{{ m.createdAt | date:'short' }}</span>
+              </div>
+              <div class="content">{{ m.content }}</div>
             </div>
-            <div class="content">{{ m.content }}</div>
+            <div class="avatar">
+              @if (avatarUrl(m.senderId)) {
+                <img [src]="avatarUrl(m.senderId)" [alt]="resolveName(m.senderId)" />
+              } @else {
+                {{ resolveName(m.senderId) | slice:0:2 | uppercase }}
+              }
+            </div>
           </div>
-          <div class="avatar">
-            {{ resolveName(m.senderId) | slice:0:2 | uppercase }}
-          </div>
-        </div>
+        }
       </div>
 
       <form class="composer" (ngSubmit)="sendMessage()">
@@ -69,9 +70,9 @@
 <ng-template #emptyChat>
   <div class="empty">
     @if (!projectId) {
-      Нет чатов. Выберите друга слева или введите имя в поиске.
+      Нет чатов.
     } @else {
-      Чат проекта загружается...
+      Чат проекта не открыт. Проверьте подключение к сервису чата.
     }
   </div>
 </ng-template>

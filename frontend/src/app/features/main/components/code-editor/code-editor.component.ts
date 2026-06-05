@@ -1,4 +1,4 @@
-import { Component, Input, signal, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, Output, EventEmitter, signal, effect, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChatComponent } from '../chat/chat.component';
@@ -17,6 +17,7 @@ import { CollaborationApiService, FileHistoryDto } from '../../services/collabor
 import { ParticipantDto, CursorDto, LineLockDto, FileStateDto, ChangeRecordDto, FileLockDto } from '../../models/collaboration.dto';
 import { AuthService } from '../../../auth/services/auth.service';
 import { SubscriptionService } from '../../services/subscription.service';
+import { ThemeService } from '../../../../core/services/theme.service';
 
 interface LintDiagnostic {
   line: number;
@@ -37,12 +38,14 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
   @Input() projectId!: string;
   @Input() projectLanguage!: ProjectLanguage;
   @Input() canEdit: boolean = false;
+  @Output() dirtyStateChange = new EventEmitter<boolean>();
 
   content = signal<string>('');
   originalContent = signal<string>('');
   isLoading = signal<boolean>(false);
   isSaving = signal<boolean>(false);
   hasChanges = signal<boolean>(false);
+  cursorPosition = signal<{ line: number; column: number }>({ line: 1, column: 1 });
 
 
 
@@ -76,8 +79,9 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
 
 
   isTerminalVisible = signal<boolean>(false);
-  activeTerminalTab = signal<'terminal' | 'output' | 'problems' | 'chat'>('terminal');
+  activeTerminalTab = signal<'terminal' | 'output' | 'problems'>('terminal');
   terminalHeight = signal<number>(300);
+  isChatOpen = signal<boolean>(false);
   private isResizing = false;
   private resizeStartY = 0;
   private resizeStartHeight = 0;
@@ -130,8 +134,16 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
     private collaboration: CollaborationSignalRService,
     private collaborationApi: CollaborationApiService,
     private authService: AuthService,
-    private subscriptionService: SubscriptionService
+    private subscriptionService: SubscriptionService,
+    private themeService: ThemeService
   ) {
+    effect(() => {
+      const theme = this.themeService.currentTheme();
+
+      if (this.monacoEditor || this.diffEditor) {
+        this.monacoEditorService.setTheme(theme);
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -189,6 +201,7 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
     this.currentFileId = newFile.id;
     this.content.set('');
     this.hasChanges.set(false);
+    this.dirtyStateChange.emit(false);
     this.isFileLocked.set(false);
     this.lockedByUser.set('');
     this.currentEditLock = null;
@@ -264,7 +277,7 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
       this.monacoEditor = editor.create(this.editorContainer.nativeElement, {
         value: this.content() || '',
         language: language,
-        theme: 'vs-dark',
+        theme: this.monacoEditorService.getThemeName(this.themeService.currentTheme()),
         automaticLayout: true,
         readOnly: !this.canEdit,
         minimap: { enabled: true },
@@ -296,6 +309,7 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
       });
 
       console.log('Monaco Editor created successfully');
+      this.updateCursorPosition();
 
 
       this.monacoEditorDisposable = this.monacoEditor.onDidChangeModelContent((e: any) => {
@@ -304,6 +318,7 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
       });
 
       this.monacoEditor.onDidChangeCursorSelection(() => {
+        this.updateCursorPosition();
         this.scheduleCursorBroadcast();
       });
 
@@ -532,6 +547,7 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
               this.content.set(text);
               this.originalContent.set(text);
               this.hasChanges.set(false);
+              this.dirtyStateChange.emit(false);
               this.isLoading.set(false);
               void this.clearLintMarkers();
 
@@ -592,6 +608,7 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
 
 
                   this.monacoEditor.setModel(newModel);
+                  this.updateCursorPosition();
 
                   console.log('Monaco Editor model updated with new content');
 
@@ -676,6 +693,7 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
   onContentChange(value: string): void {
     this.content.set(value);
     this.hasChanges.set(true);
+    this.dirtyStateChange.emit(true);
 
     void this.updateDiffDecorations(value);
     void this.applyLintMarkers(this.runBasicLint(value));
@@ -724,6 +742,7 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
       await this.collaboration.saveFile(this.projectId, this.file.id, contentToSave, this.originalContent());
 
       this.hasChanges.set(false);
+      this.dirtyStateChange.emit(false);
       this.originalContent.set(contentToSave);
       void this.updateDiffDecorations(contentToSave);
       void this.clearLintMarkers();
@@ -901,6 +920,7 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
                         ).subscribe({
                           next: () => {
                             this.hasChanges.set(false);
+                            this.dirtyStateChange.emit(false);
                             this.isSaving.set(false);
                             resolve();
                           },
@@ -1247,6 +1267,21 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
     this.collaboration.openFile(this.projectId, fileId, this.collabParticipant);
   }
 
+  private updateCursorPosition(): void {
+    if (!this.monacoEditor) {
+      return;
+    }
+
+    const position = this.monacoEditor.getPosition?.();
+
+    if (position) {
+      this.cursorPosition.set({
+        line: position.lineNumber,
+        column: position.column,
+      });
+    }
+  }
+
   private scheduleCursorBroadcast(): void {
     if (!this.monacoEditor || !this.file || !this.collabParticipant) {
       return;
@@ -1381,7 +1416,7 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
     const modifiedModel = monaco.editor.createModel(this.diffModified(), language);
 
     this.diffEditor = monaco.editor.createDiffEditor(this.diffEditorContainer.nativeElement, {
-      theme: 'vs-dark',
+      theme: this.monacoEditorService.getThemeName(this.themeService.currentTheme()),
       readOnly: true,
       renderSideBySide: true,
       automaticLayout: true
@@ -1535,11 +1570,14 @@ export class CodeEditorComponent implements OnInit, OnDestroy, AfterViewInit, On
     });
   }
 
-  setActiveTerminalTab(tab: 'terminal' | 'output' | 'problems' | 'chat'): void {
+  setActiveTerminalTab(tab: 'terminal' | 'output' | 'problems'): void {
     this.activeTerminalTab.set(tab);
-    if (tab !== 'chat') {
-      setTimeout(() => this.scrollToBottom(), 0);
-    }
+    this.isTerminalVisible.set(true);
+    setTimeout(() => this.scrollToBottom(), 0);
+  }
+
+  toggleChat(): void {
+    this.isChatOpen.update(value => !value);
   }
 
   clearTerminal(): void {

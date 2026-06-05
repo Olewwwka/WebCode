@@ -1,4 +1,4 @@
-import { Component, Input, signal, OnInit, OnDestroy, ViewChild, ElementRef, inject } from '@angular/core';
+import { Component, Input, signal, computed, OnInit, OnDestroy, ViewChild, ElementRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
@@ -41,6 +41,11 @@ export class ProjectFilesExplorerComponent implements OnInit, OnDestroy {
   newFileParentPath = signal<string>('');
   renameNode = signal<FileTreeDto | null>(null);
   moveNode = signal<FileTreeDto | null>(null);
+  searchQuery = signal<string>('');
+  openTabs = signal<(FileMetadataDto & { hasChanges?: boolean })[]>([]);
+  explorerWidth = signal<number>(300);
+  collapseVersion = signal<number>(0);
+  filteredFileTree = computed(() => this.filterTree(this.fileTree(), this.searchQuery().trim().toLowerCase()));
 
 
   contextMenuVisible = signal<boolean>(false);
@@ -52,6 +57,9 @@ export class ProjectFilesExplorerComponent implements OnInit, OnDestroy {
   presenceByFile = signal<Record<string, ParticipantDto[]>>({});
   private currentFileId: string | null = null;
   private participant: ParticipantDto | null = null;
+  private isResizingExplorer = false;
+  private resizeStartX = 0;
+  private resizeStartWidth = 0;
 
   private destroy$ = new Subject<void>();
 
@@ -257,10 +265,89 @@ export class ProjectFilesExplorerComponent implements OnInit, OnDestroy {
       this.removeSelfFromFile(this.currentFileId);
     }
     this.selectedFile.set(file);
+    this.openFileTab(file);
     this.currentFileId = file.id;
     if (this.participant) {
       this.collaboration.openFile(this.projectId, file.id, this.participant);
     }
+  }
+
+  selectOpenTab(file: FileMetadataDto): void {
+    this.onFileSelected(file);
+  }
+
+  closeOpenTab(event: MouseEvent, fileId: string): void {
+    event.stopPropagation();
+    const tab = this.openTabs().find(item => item.id === fileId);
+
+    if (tab?.hasChanges && !confirm(`Файл "${tab.fileName}" не сохранен. Закрыть вкладку?`)) {
+      return;
+    }
+
+    const tabs = this.openTabs();
+    const index = tabs.findIndex(item => item.id === fileId);
+    const nextTabs = tabs.filter(item => item.id !== fileId);
+    this.openTabs.set(nextTabs);
+
+    if (this.selectedFile()?.id !== fileId) {
+      return;
+    }
+
+    const nextActive = nextTabs[index] ?? nextTabs[index - 1] ?? null;
+
+    if (nextActive) {
+      this.onFileSelected(nextActive);
+      return;
+    }
+
+    if (this.currentFileId) {
+      this.collaboration.closeFile(this.projectId, this.currentFileId);
+      this.removeSelfFromFile(this.currentFileId);
+    }
+
+    this.selectedFile.set(null);
+    this.currentFileId = null;
+  }
+
+  onEditorDirtyStateChange(fileId: string, hasChanges: boolean): void {
+    this.openTabs.update(tabs =>
+      tabs.map(tab => (tab.id === fileId ? { ...tab, hasChanges } : tab))
+    );
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+  }
+
+  collapseAll(): void {
+    this.collapseVersion.update(value => value + 1);
+  }
+
+  startExplorerResize(event: MouseEvent): void {
+    this.isResizingExplorer = true;
+    this.resizeStartX = event.clientX;
+    this.resizeStartWidth = this.explorerWidth();
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      if (!this.isResizingExplorer) return;
+      const nextWidth = Math.max(220, Math.min(520, this.resizeStartWidth + moveEvent.clientX - this.resizeStartX));
+      this.explorerWidth.set(nextWidth);
+    };
+
+    const onMouseUp = () => {
+      this.isResizingExplorer = false;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+    };
+
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   onContextMenu(event: { node: FileTreeDto | null; x: number; y: number }): void {
@@ -630,6 +717,36 @@ export class ProjectFilesExplorerComponent implements OnInit, OnDestroy {
 
   onFileDeleted(): void {
     this.loadFileTree();
+  }
+
+  private openFileTab(file: FileMetadataDto): void {
+    this.openTabs.update(tabs => {
+      if (tabs.some(tab => tab.id === file.id)) {
+        return tabs;
+      }
+
+      return [...tabs, { ...file, hasChanges: false }];
+    });
+  }
+
+  private filterTree(node: FileTreeDto | null, query: string): FileTreeDto | null {
+    if (!node || !query) {
+      return node;
+    }
+
+    const children = node.children
+      ?.map(child => this.filterTree(child, query))
+      .filter((child): child is FileTreeDto => Boolean(child));
+    const matches = node.fileName.toLowerCase().includes(query) || node.filePath.toLowerCase().includes(query);
+
+    if (matches || children?.length) {
+      return {
+        ...node,
+        children
+      };
+    }
+
+    return null;
   }
 
   getFileType(fileName: string): string | undefined {

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SubscriptionService.Application.Services;
@@ -6,7 +6,15 @@ using SubscriptionService.Infrastructure;
 using SubscriptionService.Infrastructure.Repositories;
 using System.Text;
 
+#if DEBUG
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    EnvironmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environments.Development
+});
+#else
 var builder = WebApplication.CreateBuilder(args);
+#endif
 
 builder.Services.AddCors(options =>
 {

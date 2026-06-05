@@ -4,7 +4,7 @@
   margin: 0 auto;
 
   h1 {
-    color: #fff;
+    color: var(--app-text);
     margin-bottom: 1.5rem;
   }
 }
@@ -15,7 +15,7 @@
 }
 
 .table-container {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--app-control-bg);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -27,11 +27,11 @@
   th, td {
     padding: 1rem;
     text-align: left;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid var(--app-border);
   }
 
   th {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--app-control-bg);
     color: #888;
     font-weight: 500;
     text-transform: uppercase;
@@ -40,7 +40,7 @@
   }
 
   td {
-    color: #fff;
+    color: var(--app-text);
   }
 
   tr.banned {
@@ -48,7 +48,7 @@
   }
 
   tr:hover {
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--app-control-bg);
   }
 }
 
@@ -79,11 +79,11 @@
 
   &.admin {
     background: linear-gradient(135deg, #ff6b6b, #ee5a24);
-    color: #fff;
+    color: var(--app-text);
   }
 
   &.user {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--app-control-hover);
     color: #888;
   }
 }
@@ -118,8 +118,8 @@
   height: 36px;
   border: none;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: var(--app-control-hover);
+  color: var(--app-text);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -132,7 +132,7 @@
   }
 
   &:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--app-control-hover);
   }
 
   &.danger:hover {
@@ -161,15 +161,15 @@
 
   button {
     padding: 0.5rem 1rem;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid var(--app-control-border);
     border-radius: 8px;
     background: transparent;
-    color: #fff;
+    color: var(--app-text);
     cursor: pointer;
     transition: all 0.2s;
 
     &:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--app-control-hover);
     }
 
     &:disabled {
@@ -190,7 +190,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.8);
+  background: color-mix(in srgb, var(--app-bg) 82%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -198,14 +198,14 @@
 }
 
 .modal {
-  background: #1a1a1a;
+  background: var(--app-surface);
   border-radius: 16px;
   padding: 2rem;
   min-width: 400px;
   max-width: 90vw;
 
   h2 {
-    color: #fff;
+    color: var(--app-text);
     margin: 0 0 0.5rem;
   }
 
@@ -228,10 +228,10 @@
   textarea, select {
     width: 100%;
     padding: 0.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid var(--app-control-border);
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.05);
-    color: #fff;
+    background: var(--app-control-bg);
+    color: var(--app-text);
     font-size: 1rem;
     resize: vertical;
     min-height: 80px;
@@ -264,18 +264,18 @@
 
 .btn-cancel {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--app-control-border);
   color: #888;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--app-control-bg);
   }
 }
 
 .btn-confirm {
   background: #4caf50;
   border: none;
-  color: #fff;
+  color: var(--app-text);
 
   &:hover {
     background: #45a049;
@@ -297,3 +297,4 @@
     }
   }
 }
+

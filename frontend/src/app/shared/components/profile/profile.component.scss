@@ -5,7 +5,10 @@
   align-items: flex-start;
   padding: 2rem;
   padding-top: 80px;
-  background: radial-gradient(circle at 10% 20%, #1a1c20 0%, #0c0d10 40%, #060708 100%);
+  background:
+    radial-gradient(circle at 10% 20%, color-mix(in srgb, var(--app-accent) 10%, transparent), transparent 38%),
+    var(--app-bg);
+  color: var(--app-text);
 }
 
 .profile-layout {
@@ -19,11 +22,11 @@
 .profile-card {
   flex: 1;
   max-width: 600px;
-  background: linear-gradient(145deg, rgba(26, 26, 30, 0.9), rgba(12, 12, 15, 0.92));
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--app-surface) 94%, transparent);
+  border: 1px solid var(--app-border);
   border-radius: 16px;
   padding: 2.5rem;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35), 0 0 26px rgba(255, 255, 255, 0.04);
+  box-shadow: 0 18px 48px var(--app-shadow);
   backdrop-filter: blur(10px);
 }
 
@@ -31,11 +34,11 @@
 .subscription-panel {
   width: 340px;
   flex-shrink: 0;
-  background: linear-gradient(145deg, rgba(26, 26, 30, 0.95), rgba(12, 12, 15, 0.95));
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--app-surface) 94%, transparent);
+  border: 1px solid var(--app-border);
   border-radius: 16px;
   padding: 1.5rem;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 18px 48px var(--app-shadow);
   backdrop-filter: blur(10px);
 }
 
@@ -45,7 +48,7 @@
   gap: 0.75rem;
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .panel-icon {
@@ -56,7 +59,7 @@
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
-  color: #fefefe;
+  color: var(--app-text);
 }
 
 // Current Plan Card
@@ -66,8 +69,8 @@
   gap: 1rem;
   padding: 1rem;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--app-control-bg);
+  border: 1px solid var(--app-border);
   margin-bottom: 1rem;
 
   &.bronze {
@@ -94,7 +97,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.3);
+  background: color-mix(in srgb, var(--app-bg) 70%, transparent);
 }
 
 .current-plan-info {
@@ -105,7 +108,7 @@
 
 .current-plan-label {
   font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--app-text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -121,8 +124,8 @@
 
 // Subscription Status Card
 .subscription-status-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--app-control-bg);
+  border: 1px solid var(--app-border);
   border-radius: 10px;
   padding: 1rem;
   margin-bottom: 1.5rem;
@@ -135,13 +138,13 @@
   padding: 0.5rem 0;
 
   &:not(:last-child) {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid var(--app-border);
   }
 }
 
 .status-label {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--app-text-subtle);
 }
 
 .status-value {
@@ -162,7 +165,7 @@
 .plans-section-title {
   font-size: 0.9rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--app-text-muted);
   margin: 0 0 1rem 0;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -174,12 +177,12 @@
   padding: 1rem;
   margin-bottom: 0.75rem;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--app-control-bg);
+  border: 1px solid var(--app-border);
   transition: all 0.3s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--app-control-bg);
   }
 
   &.current {
@@ -209,7 +212,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.3);
+  background: color-mix(in srgb, var(--app-bg) 70%, transparent);
   flex-shrink: 0;
 }
 
@@ -236,7 +239,7 @@
 
 .plan-price {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--app-text-muted);
   font-weight: 500;
 }
 
@@ -250,7 +253,7 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.2rem 0;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--app-text-muted);
     font-size: 0.75rem;
   }
 }
@@ -322,18 +325,18 @@
   width: 100%;
   padding: 0.6rem 1rem;
   margin-top: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--app-control-border);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
+  background: var(--app-control-bg);
+  color: var(--app-text);
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.3);
+    background: var(--app-control-hover);
+    border-color: var(--app-control-border);
   }
 
   &:disabled {
@@ -348,7 +351,7 @@
   align-items: center;
   margin-bottom: 2rem;
   padding-bottom: 2rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .profile-avatar {
@@ -360,7 +363,7 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 1rem;
-  border: 2px solid rgba(255, 255, 255, 0.15);
+  border: 2px solid var(--app-control-border);
   position: relative;
   overflow: hidden; 
 
@@ -375,7 +378,7 @@
 .avatar-initials {
   font-size: 2.5rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--app-text);
 }
 
 .profile-name-row {
@@ -434,7 +437,7 @@
 
 .profile-status {
   font-size: 0.9rem;
-  color: rgba(232, 237, 255, 0.6);
+  color: var(--app-text-muted);
   margin-top: 0.5rem;
 
   &.online {
@@ -457,7 +460,7 @@
 
 .info-label {
   font-size: 0.875rem;
-  color: rgba(232, 237, 255, 0.6);
+  color: var(--app-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -472,22 +475,22 @@
   width: 100%;
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--app-control-border);
+  background: var(--app-control-bg);
   color: #e8edff;
   outline: none;
   transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 
   &:focus {
-    border-color: rgba(255, 255, 255, 0.55);
-    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--app-accent);
+    background: var(--app-control-hover);
     box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
   }
 
   &[readonly] {
     opacity: 0.8;
     cursor: default;
-    border-color: rgba(255, 255, 255, 0.15);
+    border-color: var(--app-control-border);
   }
 }
 
@@ -508,7 +511,7 @@
 
   &:hover:not(:disabled) {
     transform: translateY(-1px);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 8px 18px var(--app-shadow);
   }
 
   &:disabled {
@@ -528,7 +531,7 @@
   }
 
   .error-hint {
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--app-text-muted);
     font-size: 0.875rem;
   }
 }
@@ -536,7 +539,7 @@
 .loading {
   text-align: center;
   padding: 3rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--app-text-muted);
 }
 
 .avatar-upload-label {
@@ -545,19 +548,19 @@
   right: 0;
   width: 36px;
   height: 36px;
-  background-color: rgba(0, 0, 0, 0.7);
+  background-color: color-mix(in srgb, var(--app-bg) 72%, transparent);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  border: 2px solid var(--app-control-border);
   transition: all 0.3s ease;
   z-index: 1;
 
   &:hover {
-    background-color: rgba(0, 0, 0, 0.9);
-    border-color: rgba(255, 255, 255, 0.5);
+    background-color: color-mix(in srgb, var(--app-bg) 90%, transparent);
+    border-color: var(--app-accent);
   }
 }
 
@@ -569,7 +572,7 @@
 .subscription-section {
   margin-top: 2.5rem;
   padding-top: 2rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--app-border);
 }
 
 .section-title {
@@ -581,13 +584,13 @@
 
 .subscription-loading {
   text-align: center;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--app-text-muted);
   padding: 2rem;
 }
 
 .subscription-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--app-control-bg);
+  border: 1px solid var(--app-border);
   border-radius: 12px;
   padding: 1.5rem;
   margin-bottom: 1.5rem;
@@ -612,7 +615,7 @@
 
 .tier-label {
   font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--app-text-muted);
 }
 
 .tier-name {
@@ -649,7 +652,7 @@
 
 .detail-label {
   font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--app-text-subtle);
   text-transform: uppercase;
 }
 
@@ -664,7 +667,7 @@
 }
 
 .subscription-info-text {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--app-text-muted);
   font-size: 0.9rem;
   margin: 0;
 }
@@ -672,17 +675,17 @@
 .manage-btn {
   width: 100%;
   padding: 0.75rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--app-control-border);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
+  background: var(--app-control-bg);
+  color: var(--app-text);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.3);
+    background: var(--app-control-hover);
+    border-color: var(--app-control-border);
   }
 
   &:disabled {
@@ -709,8 +712,8 @@
 }
 
 .plan-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--app-control-bg);
+  border: 1px solid var(--app-border);
   border-radius: 12px;
   padding: 1.25rem;
   transition: all 0.3s ease;
@@ -756,7 +759,7 @@
 
 .plan-price {
   font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--app-text-muted);
   font-weight: 500;
 }
 
@@ -767,9 +770,9 @@
 
   li {
     padding: 0.35rem 0;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--app-text-muted);
     font-size: 0.85rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid var(--app-border);
 
     &:last-child {
       border-bottom: none;

@@ -1,8 +1,19 @@
-﻿using ProjectService.API.Extensions;
+using ProjectService.API.Extensions;
 using ProjectService.API.SignalR;
+using ProjectService.Infrastructure;
 using Shared.Infrastructure.Messaging;
+using Microsoft.EntityFrameworkCore;
+using System.Data.Common;
 
+#if DEBUG
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    EnvironmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environments.Development
+});
+#else
 var builder = WebApplication.CreateBuilder(args);
+#endif
 
 builder.Services.AddCors(options =>
 {
@@ -52,7 +63,7 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddProjectServiceDbContext(builder.Configuration, builder.Environment);
 
-builder.Services.AddProjectServices();
+builder.Services.AddProjectServices(builder.Configuration);
 
 builder.Services.AddRabbitMQMessaging(builder.Configuration.GetSection("RabbitMQ"));
 
@@ -63,6 +74,17 @@ builder.Services.AddProjectCaching(builder.Configuration);
 builder.Services.AddProjectAuthorization(builder.Configuration);
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<ProjectServiceDbContext>();
+    await dbContext.Database.MigrateAsync();
+
+    if (!await ProjectsTableExistsAsync(dbContext))
+    {
+        await dbContext.Database.EnsureCreatedAsync();
+    }
+}
 
 app.UseCorrelationId();
 app.UseRequestLogging();
@@ -94,3 +116,25 @@ app.MapHub<CollaborationHub>("/hubs/collaboration")
     .RequireAuthorization();
 
 app.Run();
+
+static async Task<bool> ProjectsTableExistsAsync(ProjectServiceDbContext dbContext)
+{
+    await using var connection = dbContext.Database.GetDbConnection();
+
+    if (connection.State != System.Data.ConnectionState.Open)
+    {
+        await connection.OpenAsync();
+    }
+
+    await using var command = connection.CreateCommand();
+    command.CommandText = """
+        SELECT EXISTS (
+            SELECT 1
+            FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name = 'projects'
+        );
+        """;
+
+    var result = await command.ExecuteScalarAsync();
+    return result is true;
+}

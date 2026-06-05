@@ -802,6 +802,10 @@ export class ProjectDetailsComponent implements OnInit, OnDestroy {
     return this.uploadService.getAvatarUrl(info?.photoPath);
   }
 
+  getMemberDisplayName(userId: string): string {
+    return this.membersInfo().get(userId)?.name || userId;
+  }
+
   getAvatarUrl(photoPath: string | null | undefined): string {
     return this.uploadService.getAvatarUrl(photoPath);
   }

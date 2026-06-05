@@ -65,6 +65,9 @@ export class FriendsListComponent implements OnInit, OnDestroy {
     this.friendsHub.friendRemoved$.subscribe(() => {
       this.loadTabData('friends');
     });
+    this.friendsHub.outgoingRequestCreated$.subscribe(() => {
+      this.loadTabData('outgoing');
+    });
   }
 
   ngOnDestroy(): void {

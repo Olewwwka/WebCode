@@ -109,4 +109,19 @@ public class StripeService : IStripeService
         
         _logger.LogInformation("Canceled subscription {SubscriptionId}", subscriptionId);
     }
+
+    public async Task<Stripe.Subscription?> GetLatestSubscriptionAsync(string customerId, CancellationToken cancellationToken = default)
+    {
+        var service = new Stripe.SubscriptionService();
+        var subscriptions = await service.ListAsync(new SubscriptionListOptions
+        {
+            Customer = customerId,
+            Limit = 10,
+            Status = "all"
+        }, cancellationToken: cancellationToken);
+
+        return subscriptions.Data
+            .OrderByDescending(s => s.Created)
+            .FirstOrDefault();
+    }
 }

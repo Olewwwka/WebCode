@@ -1,42 +1,59 @@
-<div 
+<div
   class="files-explorer"
   [class.drag-over]="isDragOver()"
   (dragover)="onDragOver($event)"
   (dragleave)="onDragLeave($event)"
   (drop)="onDrop($event)">
-  
   <div class="explorer-layout">
-    <!-- Левая панель: Дерево файлов -->
-    <div class="file-tree-panel">
+    <section class="file-tree-panel" [style.width.px]="explorerWidth()">
       <div class="explorer-header">
-        <h3>Файлы проекта</h3>
+        <h3>Solution Explorer</h3>
+        <div class="explorer-actions">
+          @if (canCreate) {
+            <button class="icon-btn" type="button" title="Создать файл" (click)="startCreatingFile(null)">+</button>
+          }
+          @if (canUpload) {
+            <button class="icon-btn text" type="button" title="Загрузить файл" (click)="fileInput.click()">Up</button>
+          }
+          <button class="icon-btn text" type="button" title="Обновить" (click)="loadFileTree()">Ref</button>
+          <button class="icon-btn text" type="button" title="Свернуть все" (click)="collapseAll()">All</button>
+        </div>
       </div>
 
-      <!-- Drag & Drop зона -->
+      <div class="explorer-search">
+        <input
+          #searchInput
+          class="search-input"
+          type="search"
+          placeholder="Поиск файлов"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)" />
+        @if (searchQuery()) {
+          <button class="search-clear" type="button" title="Очистить поиск" (click)="clearSearch()">x</button>
+        }
+      </div>
+
       @if (isDragOver()) {
         <div class="drag-overlay">
-          <div class="drag-message">
-            📁 Отпустите файлы для загрузки
-          </div>
+          <div class="drag-message">Отпустите файлы для загрузки</div>
         </div>
       }
 
-      <!-- Загрузка -->
       @if (isLoading()) {
         <div class="loading">Загрузка файлов...</div>
       }
 
-      <!-- Дерево файлов -->
-      @if (!isLoading() && fileTree()) {
-        <div 
-          class="tree-container"
-          (contextmenu)="onContextMenuOnEmpty($event); $event.stopPropagation()">
+      @if (!isLoading() && filteredFileTree()) {
+        <div class="tree-container" (contextmenu)="onContextMenuOnEmpty($event); $event.stopPropagation()">
           <app-file-tree-node-vscode
-            [node]="fileTree()!"
+            [node]="filteredFileTree()!"
             [projectId]="projectId"
             [canDelete]="canDelete"
             [canCreate]="canCreate"
             [presenceByFile]="presenceByFile()"
+            [selectedFileId]="selectedFile()?.id || null"
+            [forceExpanded]="!!searchQuery()"
+            [collapseVersion]="collapseVersion()"
             (fileDeleted)="onFileDeleted()"
             (createFile)="startCreatingFile($event)"
             (fileSelected)="onFileSelected($event)"
@@ -45,81 +62,95 @@
         </div>
       }
 
+      @if (!isLoading() && fileTree() && !filteredFileTree()) {
+        <div class="empty-state">
+          <p>Ничего не найдено</p>
+          <p class="hint">Попробуйте другой запрос</p>
+        </div>
+      }
+
       @if (!isLoading() && !fileTree()) {
-        <div 
-          class="empty-state"
-          (contextmenu)="onContextMenuOnEmpty($event); $event.stopPropagation()">
+        <div class="empty-state" (contextmenu)="onContextMenuOnEmpty($event); $event.stopPropagation()">
           <p>Файлы не найдены</p>
           @if (canUpload) {
             <p class="hint">Перетащите файлы сюда для загрузки</p>
           }
         </div>
       }
-    </div>
+    </section>
 
-    <!-- Правая панель: Редактор кода -->
-    <div class="editor-panel">
+    <div class="explorer-resizer" (mousedown)="startExplorerResize($event)"></div>
+
+    <section class="editor-panel">
       @if (selectedFile()) {
-        <div class="editor-header">
-          <span class="file-name">{{ selectedFile()!.fileName }}</span>
-          <span class="file-path">{{ selectedFile()!.filePath }}</span>
+        <div class="editor-tabs">
+          @for (tab of openTabs(); track tab.id) {
+            <button
+              class="editor-tab"
+              type="button"
+              [class.active]="selectedFile()?.id === tab.id"
+              [class.dirty]="tab.hasChanges"
+              [title]="tab.filePath"
+              (click)="selectOpenTab(tab)">
+              @if (tab.hasChanges) {
+                <span class="tab-dirty-dot"></span>
+              }
+              <span class="tab-name">{{ tab.fileName }}</span>
+              <button class="tab-close" type="button" title="Закрыть" (click)="closeOpenTab($event, tab.id)">x</button>
+            </button>
+          }
         </div>
+
+        <div class="editor-breadcrumb">
+          <span>{{ selectedFile()!.filePath }}</span>
+        </div>
+
         <app-code-editor
           [file]="selectedFile()!"
           [projectId]="projectId"
           [projectLanguage]="projectLanguage"
-          [canEdit]="canUpload">
+          [canEdit]="canUpload"
+          (dirtyStateChange)="onEditorDirtyStateChange(selectedFile()!.id, $event)">
         </app-code-editor>
       } @else {
         <div class="editor-placeholder">
-          <p>Выберите файл для просмотра</p>
+          <div>
+            <h3>Файл не выбран</h3>
+            <p>Откройте файл в Solution Explorer, чтобы начать работу.</p>
+          </div>
         </div>
       }
-    </div>
+    </section>
   </div>
 
-  <!-- Контекстное меню -->
   @if (contextMenuVisible()) {
-    <div 
+    <div
       class="context-menu"
       [style.left.px]="contextMenuPosition().x"
       [style.top.px]="contextMenuPosition().y"
       (click)="$event.stopPropagation()"
       (contextmenu)="$event.preventDefault(); $event.stopPropagation()">
       @if (canCreate) {
-        <button class="context-menu-item" (click)="onContextCreateFile()">
-          📄 Создать файл
-        </button>
-        <button class="context-menu-item" (click)="onContextCreateFolder()">
-          📁 Создать папку
-        </button>
+        <button class="context-menu-item" (click)="onContextCreateFile()">Создать файл</button>
+        <button class="context-menu-item" (click)="onContextCreateFolder()">Создать папку</button>
       }
       @if (canUpload) {
-        <button class="context-menu-item" (click)="onContextUploadFile()">
-          📤 Загрузить файл
-        </button>
+        <button class="context-menu-item" (click)="onContextUploadFile()">Загрузить файл</button>
       }
-          @if (contextMenuNode() && !contextMenuNode()!.children) {
-            <div class="context-menu-divider"></div>
-            @if (canUpload) {
-              <button class="context-menu-item" (click)="onContextRenameFile()">
-                ✏️ Переименовать
-              </button>
-              <button class="context-menu-item" (click)="onContextMoveFile()">
-                📦 Переместить
-              </button>
-            }
-            @if (canDelete) {
-              <div class="context-menu-divider"></div>
-              <button class="context-menu-item delete" (click)="onContextDeleteFile()">
-                🗑 Удалить
-              </button>
-            }
-          }
+      @if (contextMenuNode() && !contextMenuNode()!.children) {
+        <div class="context-menu-divider"></div>
+        @if (canUpload) {
+          <button class="context-menu-item" (click)="onContextRenameFile()">Переименовать</button>
+          <button class="context-menu-item" (click)="onContextMoveFile()">Переместить</button>
+        }
+        @if (canDelete) {
+          <div class="context-menu-divider"></div>
+          <button class="context-menu-item delete" (click)="onContextDeleteFile()">Удалить</button>
+        }
+      }
     </div>
   }
 
-  <!-- Модальное окно создания файла/папки -->
   @if (creatingFile() || creatingFolder()) {
     <div class="modal-overlay" (click)="cancelCreatingFile()">
       <div class="modal-content" (click)="$event.stopPropagation()">
@@ -133,12 +164,10 @@
             [placeholder]="creatingFolder() ? 'my-folder' : 'example.txt'"
             (keyup.enter)="createFile()"
             (keyup.escape)="cancelCreatingFile()"
-            autofocus>
+            autofocus />
         </div>
         @if (newFileParentPath()) {
-          <div class="form-hint">
-            Путь: {{ newFileParentPath() }}
-          </div>
+          <div class="form-hint">Путь: {{ newFileParentPath() }}</div>
         }
         <div class="modal-actions">
           <button class="btn btn-secondary" (click)="cancelCreatingFile()">Отмена</button>
@@ -148,65 +177,62 @@
     </div>
   }
 
-      <!-- Модальное окно переименования файла -->
-      @if (renamingFile()) {
-        <div class="modal-overlay" (click)="cancelRenaming()">
-          <div class="modal-content" (click)="$event.stopPropagation()">
-            <h4>Переименовать файл</h4>
-            <div class="form-group">
-              <label>Новое имя файла</label>
-              <input
-                type="text"
-                [(ngModel)]="newFileName"
-                class="form-control"
-                [placeholder]="renameNode()?.fileName || ''"
-                (keyup.enter)="renameFile()"
-                (keyup.escape)="cancelRenaming()"
-                autofocus>
-            </div>
-            <div class="modal-actions">
-              <button class="btn btn-secondary" (click)="cancelRenaming()">Отмена</button>
-              <button class="btn btn-primary" (click)="renameFile()">Переименовать</button>
-            </div>
-          </div>
+  @if (renamingFile()) {
+    <div class="modal-overlay" (click)="cancelRenaming()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <h4>Переименовать файл</h4>
+        <div class="form-group">
+          <label>Новое имя файла</label>
+          <input
+            type="text"
+            [(ngModel)]="newFileName"
+            class="form-control"
+            [placeholder]="renameNode()?.fileName || ''"
+            (keyup.enter)="renameFile()"
+            (keyup.escape)="cancelRenaming()"
+            autofocus />
         </div>
-      }
-
-      <!-- Модальное окно перемещения файла -->
-      @if (movingFile()) {
-        <div class="modal-overlay" (click)="cancelMoving()">
-          <div class="modal-content" (click)="$event.stopPropagation()">
-            <h4>Переместить файл</h4>
-            <div class="form-group">
-              <label>Новый путь (без имени файла)</label>
-              <input
-                type="text"
-                [(ngModel)]="newFileParentPath"
-                class="form-control"
-                placeholder="folder/subfolder или оставьте пустым для корня"
-                (keyup.enter)="moveFile()"
-                (keyup.escape)="cancelMoving()"
-                autofocus>
-            </div>
-            @if (moveNode()) {
-              <div class="form-hint">
-                Файл: {{ moveNode()!.fileName }}<br>
-                Текущий путь: {{ moveNode()!.filePath }}
-              </div>
-            }
-            <div class="modal-actions">
-              <button class="btn btn-secondary" (click)="cancelMoving()">Отмена</button>
-              <button class="btn btn-primary" (click)="moveFile()">Переместить</button>
-            </div>
-          </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" (click)="cancelRenaming()">Отмена</button>
+          <button class="btn btn-primary" (click)="renameFile()">Переименовать</button>
         </div>
-      }
-
-      <!-- Скрытый input для загрузки файлов -->
-      <input 
-        type="file" 
-        #fileInput
-        style="display: none"
-        (change)="onFileInputChange($event)"
-        multiple>
+      </div>
     </div>
+  }
+
+  @if (movingFile()) {
+    <div class="modal-overlay" (click)="cancelMoving()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <h4>Переместить файл</h4>
+        <div class="form-group">
+          <label>Новый путь без имени файла</label>
+          <input
+            type="text"
+            [(ngModel)]="newFileParentPath"
+            class="form-control"
+            placeholder="folder/subfolder или пусто для корня"
+            (keyup.enter)="moveFile()"
+            (keyup.escape)="cancelMoving()"
+            autofocus />
+        </div>
+        @if (moveNode()) {
+          <div class="form-hint">
+            Файл: {{ moveNode()!.fileName }}<br />
+            Текущий путь: {{ moveNode()!.filePath }}
+          </div>
+        }
+        <div class="modal-actions">
+          <button class="btn btn-secondary" (click)="cancelMoving()">Отмена</button>
+          <button class="btn btn-primary" (click)="moveFile()">Переместить</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <input
+    type="file"
+    #fileInput
+    style="display: none"
+    (change)="onFileInputChange($event)"
+    multiple />
+</div>

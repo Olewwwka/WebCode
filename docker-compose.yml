@@ -1,0 +1,394 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: devcloud-frontend
+    depends_on:
+      api-gateway:
+        condition: service_started
+    ports:
+      - "4200:4000"
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: services/ApiGateway/ApiGateway/Dockerfile
+    container_name: devcloud-api-gateway
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5000
+      "ReverseProxy__Clusters__identity-cluster__Destinations__destination1__Address": http://identity-service:5001
+      "ReverseProxy__Clusters__project-cluster__Destinations__destination1__Address": http://project-service:5002
+      "ReverseProxy__Clusters__file-cluster__Destinations__destination1__Address": http://file-service:5003
+      "ReverseProxy__Clusters__runner-cluster__Destinations__destination1__Address": http://runner-service:5004
+      "ReverseProxy__Clusters__notification-cluster__Destinations__destination1__Address": http://notification-service:5006
+      "ReverseProxy__Clusters__chat-cluster__Destinations__destination1__Address": http://chat-service:5005
+      "ReverseProxy__Clusters__subscription-cluster__Destinations__destination1__Address": http://subscription-service:5007
+    depends_on:
+      identity-service:
+        condition: service_started
+      project-service:
+        condition: service_started
+      file-service:
+        condition: service_started
+      runner-service:
+        condition: service_started
+      chat-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+      subscription-service:
+        condition: service_started
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+  identity-service:
+    build:
+      context: ./backend
+      dockerfile: services/IdentityServiece/IdentityService.API/Dockerfile
+    container_name: devcloud-identity-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5001
+      "ConnectionStrings__IdentityServiceDbContext": Host=identity-db;Port=5432;Database=IdentityDB;Username=identity_admin;Password=identity_password
+      "ConnectionStrings__Redis": redis:6379
+      "RabbitMQ__HostName": rabbitmq
+    depends_on:
+      identity-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "5001:5001"
+    volumes:
+      - identity-uploads:/app/wwwroot/uploads
+    restart: unless-stopped
+
+  project-service:
+    build:
+      context: ./backend
+      dockerfile: services/ProjectService/ProjectService.API/Dockerfile
+    container_name: devcloud-project-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5002
+      "ConnectionStrings__ProjectServiceDb": Host=project-db;Port=5432;Database=projectservice_db;Username=postgres;Password=postgres
+      "RabbitMQ__HostName": rabbitmq
+      "Redis__ConnectionString": redis:6379
+      "FileService__BaseUrl": http://file-service:5003/
+    depends_on:
+      project-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "5002:5002"
+    restart: unless-stopped
+
+  file-service:
+    build:
+      context: ./backend
+      dockerfile: services/FileService/FileService.API/Dockerfile
+    container_name: devcloud-file-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5003
+      "ConnectionStrings__FileServiceDb": Host=file-db;Port=5432;Database=fileservice_db;Username=postgres;Password=postgres
+      "MinIO__Endpoint": minio:9000
+      "MinIO__PublicEndpoint": http://localhost:9000
+      "ProjectService__BaseUrl": http://project-service:5002/api/v1/
+      "RabbitMQ__HostName": rabbitmq
+      "Redis__ConnectionString": redis:6379
+    depends_on:
+      file-db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "5003:5003"
+    restart: unless-stopped
+
+  runner-service:
+    build:
+      context: ./backend
+      dockerfile: services/RunnerService/RunnerService.API/Dockerfile
+    container_name: devcloud-runner-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5004
+      "ConnectionStrings__RunnerServiceDb": Host=runner-db;Port=5432;Database=runnerservice_db;Username=postgres;Password=postgres
+      "FileService__BaseUrl": http://file-service:5003
+      "RabbitMQ__HostName": rabbitmq
+      "Kubernetes__ConfigPath": /root/.kube/config
+      PRELOAD_RUNNER_IMAGES: "true"
+      MINIKUBE_KUBECONFIG_TEMPLATE: /root/.kube-host/config
+    depends_on:
+      runner-db:
+        condition: service_healthy
+      file-service:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "5004:5004"
+    volumes:
+      - C:/tmp/devcloud:/tmp/devcloud
+      - //var/run/docker.sock:/var/run/docker.sock
+      - ${USERPROFILE}/.kube:/root/.kube-host:ro
+      - ${USERPROFILE}/.minikube:/root/.minikube:ro
+    restart: unless-stopped
+
+  chat-service:
+    build:
+      context: ./backend
+      dockerfile: services/ChatService/ChatService.API/Dockerfile
+    container_name: devcloud-chat-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5005
+      "ConnectionStrings__ChatServiceDb": Host=chat-db;Port=5432;Database=chat_service;Username=postgres;Password=postgres
+      "RabbitMQ__HostName": rabbitmq
+      "Redis__ConnectionString": redis:6379
+    depends_on:
+      chat-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "5005:5005"
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: ./backend
+      dockerfile: services/NotificationService/NotificationService.API/Dockerfile
+    container_name: devcloud-notification-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5006
+      "ConnectionStrings__DefaultConnection": Host=notification-db;Port=5432;Database=notificationservice_db;Username=postgres;Password=postgres
+      "RabbitMQ__HostName": rabbitmq
+      "Services__IdentityService__BaseUrl": http://identity-service:5001
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "5006:5006"
+    restart: unless-stopped
+
+  subscription-service:
+    build:
+      context: ./backend
+      dockerfile: services/SubscriptionService/SubscriptionService.API/Dockerfile
+    container_name: devcloud-subscription-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5007
+      "ConnectionStrings__DefaultConnection": Host=subscription-db;Port=5432;Database=subscriptionservice_db;Username=postgres;Password=postgres
+    depends_on:
+      subscription-db:
+        condition: service_healthy
+    ports:
+      - "5080:5007"
+    restart: unless-stopped
+
+  identity-db:
+    image: postgres:15-alpine
+    container_name: devcloud-identity-db
+    environment:
+      POSTGRES_DB: IdentityDB
+      POSTGRES_USER: identity_admin
+      POSTGRES_PASSWORD: identity_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U identity_admin -d IdentityDB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5434:5432"
+    volumes:
+      - identity-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  project-db:
+    image: postgres:16-alpine
+    container_name: devcloud-project-db
+    environment:
+      POSTGRES_DB: projectservice_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d projectservice_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+    volumes:
+      - project-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  file-db:
+    image: postgres:16-alpine
+    container_name: devcloud-file-db
+    environment:
+      POSTGRES_DB: fileservice_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d fileservice_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5433:5432"
+    volumes:
+      - file-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  runner-db:
+    image: postgres:16-alpine
+    container_name: devcloud-runner-db
+    environment:
+      POSTGRES_DB: runnerservice_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d runnerservice_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5435:5432"
+    volumes:
+      - runner-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  chat-db:
+    image: postgres:16-alpine
+    container_name: devcloud-chat-db
+    environment:
+      POSTGRES_DB: chat_service
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d chat_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5436:5432"
+    volumes:
+      - chat-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  notification-db:
+    image: postgres:16-alpine
+    container_name: devcloud-notification-db
+    environment:
+      POSTGRES_DB: notificationservice_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d notificationservice_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5437:5432"
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  subscription-db:
+    image: postgres:16-alpine
+    container_name: devcloud-subscription-db
+    environment:
+      POSTGRES_DB: subscriptionservice_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d subscriptionservice_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5438:5432"
+    volumes:
+      - subscription-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: devcloud-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: devcloud-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    container_name: devcloud-minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    restart: unless-stopped
+
+volumes:
+  identity-db-data:
+  project-db-data:
+  file-db-data:
+  runner-db-data:
+  chat-db-data:
+  notification-db-data:
+  subscription-db-data:
+  rabbitmq-data:
+  redis-data:
+  minio-data:
+  identity-uploads:

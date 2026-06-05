@@ -1,13 +1,14 @@
 import { Component, Input, OnDestroy, OnInit, ViewChild, ElementRef, AfterViewChecked, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 import { ChatMessageDto, ChatParticipantDto, ChatSummaryDto } from '../../models/chat.dto';
 import { ChatService } from '../../services/chat.service';
 import { ChatSignalRService } from '../../services/chat-signalr.service';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../auth/services/auth.service';
 import { UsersService } from '../../../../shared/services/users.service';
+import { UploadService } from '../../../../shared/services/upload.service';
 import { UsersSideBarBarModel } from '../../../../shared/components/models/users-sidebar.model';
 import { SearchUser, FriendStatus } from '../../../../shared/components/models/search-user';
 
@@ -20,6 +21,7 @@ import { SearchUser, FriendStatus } from '../../../../shared/components/models/s
 })
 export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   @Input() projectId?: string;
+  @Input() compact: boolean = false;
   @ViewChild('messagesContainer') messagesContainer?: ElementRef<HTMLDivElement>;
 
   chats: ChatSummaryDto[] = [];
@@ -35,6 +37,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   private subs: Subscription[] = [];
   private userNames: Record<string, string> = {};
   private joinedChats = new Set<string>();
+  private pendingNameRequests = new Set<string>();
   currentUserId: string | null = null;
 
   constructor(
@@ -43,16 +46,18 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     private route: ActivatedRoute,
     private authService: AuthService,
     private usersService: UsersService,
+    private uploadService: UploadService,
     private cdr: ChangeDetectorRef
   ) {}
 
   async ngOnInit(): Promise<void> {
-    const me = this.authService.currentUser();
+    const me = await this.resolveCurrentUser();
     this.currentUserId = me?.id ?? null;
 
     // Подписываемся на события ДО подключения
     this.subs.push(
       this.chatSignalR.messageReceived$.subscribe(({ chatId, message }) => {
+        this.ensureUserName(message.senderId);
         if (this.selectedChat?.id === chatId) {
           this.messages = [...this.messages, message];
           this.shouldScrollToBottom = true;
@@ -76,9 +81,14 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
       })
     );
 
-    await this.chatSignalR.connect();
+    try {
+      await this.chatSignalR.connect();
+    } catch (error) {
+      console.warn('Chat realtime connection failed, continuing with HTTP chat API:', error);
+    }
 
     if (this.projectId && me?.id) {
+      this.loading = true;
       this.chatService.ensureProjectChat(this.projectId, [me.id]).subscribe({
         next: chat => {
           const exists = this.chats.find(c => c.id === chat.id);
@@ -87,11 +97,11 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
           }
           this.ensureJoined(chat.id);
           this.selectChat(chat);
+          this.loading = false;
         },
         error: () => {
           this.loadChats();
         },
-        complete: () => this.loadChats()
       });
     } else {
       this.loadChats();
@@ -116,6 +126,26 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.subs.forEach(s => s.unsubscribe());
   }
 
+  private async resolveCurrentUser() {
+    const cached = this.authService.currentUser();
+
+    if (cached) {
+      return cached;
+    }
+
+    const token = this.authService.getAccessToken();
+
+    if (!token) {
+      return null;
+    }
+
+    try {
+      return await firstValueFrom(this.authService.getCurrentUser());
+    } catch {
+      return null;
+    }
+  }
+
   ngAfterViewChecked(): void {
     if (this.shouldScrollToBottom) {
       this.scrollToBottom();
@@ -136,6 +166,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
       next: chats => {
         this.chats = chats;
         chats.forEach(c => this.primeNames(c.participants));
+        chats.forEach(c => c.participants.forEach(p => this.ensureUserName(p.userId)));
         chats.forEach(c => this.ensureJoined(c.id));
         
         if (this.projectId) {
@@ -157,6 +188,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.ensureJoined(chat.id);
     this.chatService.getMessages(chat.id).subscribe(messages => {
       this.messages = messages;
+      messages.forEach(message => this.ensureUserName(message.senderId));
       this.shouldScrollToBottom = true;
     });
   }
@@ -167,7 +199,26 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
     const content = this.newMessage.trim();
     this.newMessage = '';
-    await this.chatSignalR.sendMessage(this.selectedChat.id, content);
+    try {
+      await this.chatSignalR.sendMessage(this.selectedChat.id, content);
+    } catch (error) {
+      this.chatService.sendMessage(this.selectedChat.id, { content }).subscribe({
+        next: (message) => {
+          this.ensureUserName(message.senderId);
+          this.messages = [...this.messages, message];
+          const chat = this.chats.find(c => c.id === this.selectedChat?.id);
+          if (chat) {
+            chat.lastMessage = message;
+          }
+          this.shouldScrollToBottom = true;
+          this.cdr.detectChanges();
+        },
+        error: (sendError) => {
+          console.error('Failed to send message:', sendError || error);
+          this.newMessage = content;
+        }
+      });
+    }
   }
 
   displayName(participants: ChatParticipantDto[]): string {
@@ -196,13 +247,16 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     const resolved = fromChat || fromFriends || cached;
 
     if (!resolved) {
-      
-      this.usersService.getUserById(userId).subscribe(user => {
-        this.userNames[userId] = user.name || user.id;
-      });
+      this.ensureUserName(userId);
     }
 
     return resolved || userId;
+  }
+
+  avatarUrl(userId: string): string {
+    const fromChat = this.selectedChat?.participants.find(p => p.userId === userId)?.avatarUrl;
+    const fromFriends = this.friends.find(f => f.id === userId)?.photoPath;
+    return this.uploadService.getAvatarUrl(fromChat || fromFriends);
   }
 
   friendlyName(participant: ChatParticipantDto): string {
@@ -218,6 +272,30 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     participants.forEach(p => {
       if (p.displayName) {
         this.userNames[p.userId] = p.displayName;
+      }
+    });
+  }
+
+  private ensureUserName(userId: string): void {
+    if (!userId || this.userNames[userId] || this.pendingNameRequests.has(userId)) {
+      return;
+    }
+
+    const friend = this.friends.find(f => f.id === userId);
+    if (friend?.name) {
+      this.userNames[userId] = friend.name;
+      return;
+    }
+
+    this.pendingNameRequests.add(userId);
+    this.usersService.getUserById(userId).subscribe({
+      next: user => {
+        this.userNames[userId] = user.name || user.id;
+        this.pendingNameRequests.delete(userId);
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.pendingNameRequests.delete(userId);
       }
     });
   }
@@ -240,7 +318,10 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   private ensureJoined(chatId: string): void {
     if (this.joinedChats.has(chatId)) return;
     this.joinedChats.add(chatId);
-    this.chatSignalR.joinChat(chatId);
+    this.chatSignalR.joinChat(chatId).catch(error => {
+      console.warn('Failed to join chat group:', error);
+      this.joinedChats.delete(chatId);
+    });
   }
 
   loadFriends(): void {

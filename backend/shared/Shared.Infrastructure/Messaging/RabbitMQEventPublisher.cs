@@ -9,38 +9,24 @@ namespace Shared.Infrastructure.Messaging;
 
 public class RabbitMQEventPublisher : IEventPublisher, IDisposable
 {
-    private readonly IConnection _connection;
-    private readonly IModel _channel;
+    private IConnection? _connection;
+    private IModel? _channel;
     private readonly ILogger<RabbitMQEventPublisher> _logger;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly Dictionary<string, string> _exchangeMapping;
+    private readonly RabbitMQOptions _rabbitMqOptions;
 
     public RabbitMQEventPublisher(
         IOptions<RabbitMQOptions> options,
         ILogger<RabbitMQEventPublisher> logger)
     {
         _logger = logger;
+        _rabbitMqOptions = options.Value;
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             WriteIndented = false
         };
-
-        var factory = new ConnectionFactory
-        {
-            HostName = options.Value.HostName,
-            Port = options.Value.Port,
-            UserName = options.Value.UserName,
-            Password = options.Value.Password,
-            VirtualHost = options.Value.VirtualHost,
-            RequestedConnectionTimeout = TimeSpan.FromSeconds(options.Value.ConnectionTimeout),
-            RequestedHeartbeat = TimeSpan.FromSeconds(options.Value.RequestedHeartbeat)
-        };
-
-        _connection = factory.CreateConnection();
-        _channel = _connection.CreateModel();
-
-        InitializeExchanges();
 
         _exchangeMapping = new Dictionary<string, string>
         {
@@ -81,14 +67,75 @@ public class RabbitMQEventPublisher : IEventPublisher, IDisposable
         };
     }
 
+    private ConnectionFactory CreateConnectionFactory()
+    {
+        return new ConnectionFactory
+        {
+            HostName = _rabbitMqOptions.HostName,
+            Port = _rabbitMqOptions.Port,
+            UserName = _rabbitMqOptions.UserName,
+            Password = _rabbitMqOptions.Password,
+            VirtualHost = _rabbitMqOptions.VirtualHost,
+            RequestedConnectionTimeout = TimeSpan.FromSeconds(_rabbitMqOptions.ConnectionTimeout),
+            RequestedHeartbeat = TimeSpan.FromSeconds(_rabbitMqOptions.RequestedHeartbeat)
+        };
+    }
+
+    private async Task EnsureConnectedAsync(CancellationToken cancellationToken)
+    {
+        if (_connection is { IsOpen: true } && _channel is { IsOpen: true })
+        {
+            return;
+        }
+
+        var attempt = 0;
+
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            attempt++;
+
+            try
+            {
+                DisposeConnectionResources();
+
+                var factory = CreateConnectionFactory();
+                _connection = factory.CreateConnection();
+                _channel = _connection.CreateModel();
+                InitializeExchanges();
+
+                _logger.LogInformation(
+                    "RabbitMQ publisher connected on attempt {Attempt}",
+                    attempt);
+
+                return;
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                var delay = TimeSpan.FromSeconds(Math.Min(attempt * 2, 15));
+
+                _logger.LogWarning(
+                    ex,
+                    "Failed to connect RabbitMQ publisher (attempt {Attempt}). Retrying in {DelaySeconds}s",
+                    attempt,
+                    delay.TotalSeconds);
+
+                await Task.Delay(delay, cancellationToken);
+            }
+        }
+
+        throw new OperationCanceledException(cancellationToken);
+    }
+
     private void InitializeExchanges()
     {
-        _channel.ExchangeDeclare(Exchanges.ProjectEvents, ExchangeType.Topic, durable: true, autoDelete: false);
-        _channel.ExchangeDeclare(Exchanges.FileEvents, ExchangeType.Topic, durable: true, autoDelete: false);
-        _channel.ExchangeDeclare(Exchanges.SubscriptionEvents, ExchangeType.Topic, durable: true, autoDelete: false);
-        _channel.ExchangeDeclare(Exchanges.ChatEvents, ExchangeType.Topic, durable: true, autoDelete: false);
-        _channel.ExchangeDeclare(Exchanges.FriendEvents, ExchangeType.Topic, durable: true, autoDelete: false);
-        _channel.ExchangeDeclare(Exchanges.NotificationEvents, ExchangeType.Topic, durable: true, autoDelete: false);
+        var channel = _channel ?? throw new InvalidOperationException("RabbitMQ channel is not initialized.");
+
+        channel.ExchangeDeclare(Exchanges.ProjectEvents, ExchangeType.Topic, durable: true, autoDelete: false);
+        channel.ExchangeDeclare(Exchanges.FileEvents, ExchangeType.Topic, durable: true, autoDelete: false);
+        channel.ExchangeDeclare(Exchanges.SubscriptionEvents, ExchangeType.Topic, durable: true, autoDelete: false);
+        channel.ExchangeDeclare(Exchanges.ChatEvents, ExchangeType.Topic, durable: true, autoDelete: false);
+        channel.ExchangeDeclare(Exchanges.FriendEvents, ExchangeType.Topic, durable: true, autoDelete: false);
+        channel.ExchangeDeclare(Exchanges.NotificationEvents, ExchangeType.Topic, durable: true, autoDelete: false);
 
         _logger.LogInformation("RabbitMQ exchanges initialized: {Exchanges}",
             string.Join(", ", Exchanges.ProjectEvents, Exchanges.FileEvents, Exchanges.SubscriptionEvents, Exchanges.ChatEvents, Exchanges.FriendEvents, Exchanges.NotificationEvents));
@@ -109,10 +156,12 @@ public class RabbitMQEventPublisher : IEventPublisher, IDisposable
         return PublishInternalAsync(@event, exchange, @event.EventType, cancellationToken);
     }
 
-    private Task PublishInternalAsync(IEvent @event, string exchange, string routingKey, CancellationToken cancellationToken)
+    private async Task PublishInternalAsync(IEvent @event, string exchange, string routingKey, CancellationToken cancellationToken)
     {
         try
         {
+            await EnsureConnectedAsync(cancellationToken);
+
             var envelope = new EventEnvelope
             {
                 EventId = Guid.NewGuid().ToString(),
@@ -126,7 +175,8 @@ public class RabbitMQEventPublisher : IEventPublisher, IDisposable
             var json = JsonSerializer.Serialize(envelope, _jsonOptions);
             var body = Encoding.UTF8.GetBytes(json);
 
-            var properties = _channel.CreateBasicProperties();
+            var channel = _channel ?? throw new InvalidOperationException("RabbitMQ channel is not initialized.");
+            var properties = channel.CreateBasicProperties();
             properties.Persistent = true;
             properties.MessageId = envelope.EventId;
             properties.Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
@@ -137,7 +187,7 @@ public class RabbitMQEventPublisher : IEventPublisher, IDisposable
                 { "producer", envelope.Producer }
             };
 
-            _channel.BasicPublish(
+            channel.BasicPublish(
                 exchange: exchange,
                 routingKey: routingKey,
                 basicProperties: properties,
@@ -145,8 +195,6 @@ public class RabbitMQEventPublisher : IEventPublisher, IDisposable
 
             _logger.LogDebug("Event published: {EventType} to {Exchange} with key {RoutingKey}",
                 @event.EventType, exchange, routingKey);
-
-            return Task.CompletedTask;
         }
         catch (Exception ex)
         {
@@ -161,12 +209,46 @@ public class RabbitMQEventPublisher : IEventPublisher, IDisposable
         return System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name ?? "Unknown";
     }
 
+    private void DisposeConnectionResources()
+    {
+        try
+        {
+            _channel?.Close();
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            _channel?.Dispose();
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            _connection?.Close();
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            _connection?.Dispose();
+        }
+        catch
+        {
+        }
+
+        _channel = null;
+        _connection = null;
+    }
+
     public void Dispose()
     {
-        _channel?.Close();
-        _channel?.Dispose();
-        _connection?.Close();
-        _connection?.Dispose();
+        DisposeConnectionResources();
     }
 }
-

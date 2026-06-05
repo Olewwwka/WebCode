@@ -36,7 +36,7 @@
   
   &.active {
     background: #007bff;
-    color: #fff;
+    color: var(--app-text);
     border-color: #007bff;
   }
 }
@@ -139,7 +139,7 @@
   
   &:hover {
     background: #dc3545;
-    color: #fff;
+    color: var(--app-text);
   }
 }
 
@@ -221,4 +221,5 @@
     }
   }
 }
+
 

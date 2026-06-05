@@ -1,9 +1,17 @@
-﻿using IdentityService.API.Extensions;
+using IdentityService.API.Extensions;
 using IdentityService.API.SignalR;
 using Microsoft.OpenApi.Models;
 using Shared.Infrastructure.Messaging;
 
+#if DEBUG
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    EnvironmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environments.Development
+});
+#else
 var builder = WebApplication.CreateBuilder(args);
+#endif
 var configuration = builder.Configuration;
 var services = builder.Services;
 
@@ -76,5 +84,5 @@ app.UseEndpoints(endpoints =>
         .RequireAuthorization();
 });
 
-app.SeedDatabase();
+await app.SeedDatabaseAsync();
 app.Run();

@@ -4,8 +4,8 @@
   top: 80px;
   width: 300px;
   max-height: calc(100vh - 100px);
-  background-color: rgba(0, 0, 0, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: color-mix(in srgb, var(--app-bg) 82%, transparent);
+  border: 1px solid var(--app-control-border);
   border-radius: 12px;
   backdrop-filter: blur(10px);
   overflow: hidden;
@@ -15,19 +15,19 @@
 
 .friends-list-header {
   padding: 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .friends-list-title {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--app-text);
 }
 
 .tabs {
   display: flex;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--app-border);
   padding: 0 0.5rem;
 }
 
@@ -37,7 +37,7 @@
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--app-text-muted);
   font-size: 0.875rem;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -49,18 +49,18 @@
   overflow: hidden;
 
   &:hover {
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--app-text);
   }
 
   &.active {
-    color: #ffffff;
-    border-bottom-color: #ffffff;
+    color: var(--app-text);
+    border-bottom-color: var(--app-text);
   }
 }
 
 .tab-badge {
   padding: 0.125rem 0.5rem;
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: var(--app-control-hover);
   border-radius: 10px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -75,7 +75,7 @@
   padding: 0 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.25);
-  color: #fff;
+  color: var(--app-text);
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 20px;
@@ -95,7 +95,7 @@
 .empty-state {
   padding: 2rem;
   text-align: center;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--app-text-subtle);
   font-size: 0.9rem;
 }
 
@@ -110,7 +110,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--app-control-bg);
   }
 
   &:last-child {
@@ -122,7 +122,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--app-control-hover);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -139,7 +139,7 @@
 .friend-initial {
   font-size: 0.9rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--app-text);
 }
 
 .friend-info {
@@ -150,7 +150,7 @@
 .friend-name {
   font-size: 0.9rem;
   font-weight: 500;
-  color: #ffffff;
+  color: var(--app-text);
   margin-bottom: 0.25rem;
   white-space: nowrap;
   overflow: hidden;
@@ -159,7 +159,7 @@
 
 .friend-status {
   font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--app-text-subtle);
 
   &.online {
     color: #4ade80;
@@ -213,12 +213,12 @@
 
   &.cancel,
   &.remove {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background-color: var(--app-control-hover);
+    color: var(--app-text);
+    border: 1px solid var(--app-control-border);
 
     &:hover {
-      background-color: rgba(255, 255, 255, 0.2);
+      background-color: var(--app-control-hover);
     }
   }
 
@@ -237,7 +237,7 @@
 }
 
 .friends-list-content::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--app-control-hover);
   border-radius: 3px;
 
   &:hover {

@@ -1,7 +1,7 @@
 .project-details-container {
   min-height: calc(100vh - 60px);
-  background-color: #000000;
-  color: #ffffff;
+  background-color: var(--app-bg);
+  color: var(--app-text);
   padding: 1rem;
   display: flex;
   flex-direction: column;
@@ -9,6 +9,9 @@
   max-height: calc(100vh - 60px);
   width: 100%;
   overflow: hidden;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .tabs-container {
@@ -17,7 +20,7 @@
   align-items: center;
   gap: 1rem;
   margin-bottom: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--app-border);
   align-self: flex-start;
   width: 100%;
   flex-shrink: 0;
@@ -50,8 +53,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(30, 30, 30, 0.9);
-  color: #fff;
+  background: var(--app-control-hover);
+  color: var(--app-text);
   font-weight: 600;
   font-size: 0.85rem;
   cursor: pointer;
@@ -87,8 +90,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  border: 2px solid rgba(0, 0, 0, 0.9);
+  background: var(--app-control-hover);
+  border: 2px solid var(--app-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,13 +120,13 @@
   .avatar-initials {
     font-size: 0.75rem;
     font-weight: 600;
-    color: #ffffff;
+    color: var(--app-text);
   }
 }
 
 .loading-avatars {
   font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--app-text-muted);
 }
 
 .tab-button {
@@ -131,17 +134,17 @@
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--app-text-muted);
   cursor: pointer;
   font-size: 1rem;
   transition: all 0.2s;
   
   &:hover {
-    color: rgba(255, 255, 255, 0.9);
+    color: var(--app-text);
   }
   
   &.active {
-    color: #ffffff;
+    color: var(--app-text);
     border-bottom-color: #007bff;
   }
 }
@@ -170,7 +173,7 @@
   align-items: flex-start;
   margin-bottom: 2rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .project-content {
@@ -185,7 +188,7 @@
   text-align: center;
   padding: 3rem;
   font-size: 1.2rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--app-text-muted);
 }
 
 .error {
@@ -198,7 +201,7 @@
   align-items: flex-start;
   margin-bottom: 2rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .project-title-section {
@@ -208,7 +211,7 @@
 .project-title-section h1 {
   margin: 0 0 1rem 0;
   font-size: 2.5rem;
-  color: #ffffff;
+  color: var(--app-text);
   font-weight: 600;
 }
 
@@ -271,11 +274,11 @@
 }
 
 .btn-primary {
-  background-color: #ffffff;
-  color: #000000;
+  background-color: var(--app-text);
+  color: var(--app-bg);
 
   &:hover:not(:disabled) {
-    background-color: rgba(255, 255, 255, 0.9);
+    background-color: var(--app-text);
     transform: translateY(-1px);
   }
 }
@@ -291,12 +294,12 @@
 }
 
 .btn-secondary {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: var(--app-control-hover);
+  color: var(--app-text);
+  border: 1px solid var(--app-control-border);
 
   &:hover:not(:disabled) {
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: var(--app-control-hover);
   }
 }
 
@@ -318,8 +321,8 @@
 
 .members-section,
 .project-info {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--app-control-bg);
+  border: 1px solid var(--app-control-border);
   border-radius: 12px;
   padding: 1.5rem;
   backdrop-filter: blur(10px);
@@ -334,14 +337,14 @@
   h2 {
     margin: 0;
     font-size: 1.5rem;
-    color: #ffffff;
+    color: var(--app-text);
     font-weight: 600;
   }
 }
 
 .add-member-form {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--app-control-bg);
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   padding: 1.5rem;
   margin-bottom: 1.5rem;
@@ -353,28 +356,28 @@
       display: block;
       margin-bottom: 0.5rem;
       font-weight: 500;
-      color: rgba(255, 255, 255, 0.9);
+      color: var(--app-text);
       font-size: 0.875rem;
     }
 
     .form-control {
       width: 100%;
       padding: 0.625rem 0.75rem;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid var(--app-control-border);
       border-radius: 6px;
       font-size: 0.9375rem;
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
+      background: var(--app-control-hover);
+      color: var(--app-text);
       transition: all 0.2s;
 
       &::placeholder {
-        color: rgba(255, 255, 255, 0.5);
+        color: var(--app-text-subtle);
       }
 
       &:focus {
         outline: none;
-        border-color: rgba(255, 255, 255, 0.4);
-        background: rgba(255, 255, 255, 0.15);
+        border-color: var(--app-control-border);
+        background: var(--app-control-hover);
       }
 
       &:disabled {
@@ -403,12 +406,12 @@
     left: 0;
     right: 0;
     padding: 0.5rem;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: var(--app-control-hover);
+    border: 1px solid var(--app-control-border);
     border-top: none;
     border-radius: 0 0 6px 6px;
     font-size: 0.875rem;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--app-text-muted);
     z-index: 10;
   }
 
@@ -419,8 +422,8 @@
     right: 0;
     max-height: 300px;
     overflow-y: auto;
-    background: rgba(0, 0, 0, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: color-mix(in srgb, var(--app-bg) 95%, transparent);
+    border: 1px solid var(--app-control-border);
     border-top: none;
     border-radius: 0 0 6px 6px;
     z-index: 10;
@@ -434,14 +437,14 @@
     padding: 0.75rem;
     cursor: pointer;
     transition: background-color 0.2s;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid var(--app-border);
 
     &:last-child {
       border-bottom: none;
     }
 
     &:hover {
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--app-control-hover);
     }
   }
 
@@ -451,20 +454,20 @@
     gap: 0.75rem;
     padding: 0.75rem;
     margin-top: 0.5rem;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: var(--app-control-hover);
+    border: 1px solid var(--app-control-border);
     border-radius: 6px;
 
     .user-name {
       flex: 1;
-      color: #ffffff;
+      color: var(--app-text);
       font-weight: 500;
     }
 
     .btn-clear {
       background: transparent;
       border: none;
-      color: rgba(255, 255, 255, 0.7);
+      color: var(--app-text-muted);
       font-size: 1.5rem;
       line-height: 1;
       cursor: pointer;
@@ -478,8 +481,8 @@
       transition: all 0.2s;
 
       &:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #ffffff;
+        background: var(--app-control-hover);
+        color: var(--app-text);
       }
     }
   }
@@ -488,7 +491,7 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--app-control-hover);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -504,7 +507,7 @@
     .avatar-initials {
       font-size: 0.75rem;
       font-weight: 600;
-      color: #ffffff;
+      color: var(--app-text);
     }
   }
 
@@ -514,7 +517,7 @@
 
     .user-name {
       font-size: 0.9375rem;
-      color: #ffffff;
+      color: var(--app-text);
       font-weight: 500;
       white-space: nowrap;
       overflow: hidden;
@@ -523,7 +526,7 @@
 
     .user-status-small {
       font-size: 0.75rem;
-      color: rgba(255, 255, 255, 0.5);
+      color: var(--app-text-subtle);
 
       &.online {
         color: #4ade80;
@@ -543,7 +546,7 @@
 .empty-members {
   text-align: center;
   padding: 2rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--app-text-muted);
   font-size: 0.9375rem;
 }
 
@@ -558,20 +561,20 @@
   flex-direction: column;
   gap: 1rem;
   padding: 1rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--app-control-bg);
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   transition: all 0.2s;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.2);
+    background: var(--app-control-hover);
+    border-color: var(--app-control-border);
   }
 
   .member-info {
     .member-id {
       font-weight: 600;
-      color: #ffffff;
+      color: var(--app-text);
       margin-bottom: 0.5rem;
       font-size: 0.9375rem;
     }
@@ -585,7 +588,7 @@
 
     .member-permissions {
       font-size: 0.8125rem;
-      color: rgba(255, 255, 255, 0.6);
+      color: var(--app-text-muted);
       margin-bottom: 0.5rem;
 
       .permissions-label {
@@ -599,7 +602,7 @@
 
     .member-joined {
       font-size: 0.75rem;
-      color: rgba(255, 255, 255, 0.5);
+      color: var(--app-text-subtle);
     }
   }
 
@@ -610,12 +613,12 @@
 
     .role-select {
       padding: 0.5rem;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid var(--app-control-border);
       border-radius: 6px;
       font-size: 0.875rem;
       cursor: pointer;
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
+      background: var(--app-control-hover);
+      color: var(--app-text);
       appearance: none;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23ffffff' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
@@ -624,7 +627,7 @@
 
       &:focus {
         outline: none;
-        border-color: rgba(255, 255, 255, 0.4);
+        border-color: var(--app-control-border);
       }
     }
   }
@@ -640,13 +643,13 @@
   h2 {
     margin: 0 0 1rem 0;
     font-size: 1.5rem;
-    color: #ffffff;
+    color: var(--app-text);
     font-weight: 600;
   }
 
   p {
     margin: 0;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--app-text-muted);
     line-height: 1.6;
   }
 }
@@ -665,7 +668,7 @@
 
 .info-label {
   font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--app-text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   font-weight: 500;
@@ -673,7 +676,7 @@
 
 .info-value {
   font-size: 1rem;
-  color: #ffffff;
+  color: var(--app-text);
   font-weight: 500;
 }
 
@@ -736,7 +739,7 @@
   align-items: center;
   margin-top: 1rem;
   padding: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--app-border);
 
   .btn {
     padding: 0.5rem 1rem;
@@ -745,7 +748,7 @@
 
   .pagination-info {
     font-size: 0.875rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--app-text-muted);
   }
 }
 
@@ -757,29 +760,29 @@
 
 .history-item {
   padding: 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--app-control-bg);
+  border: 1px solid var(--app-border);
   border-radius: 6px;
   font-size: 0.9375rem;
 
   .history-action {
     font-weight: 500;
-    color: #ffffff;
+    color: var(--app-text);
     margin-bottom: 0.25rem;
   }
 
   .history-time {
     font-size: 0.8125rem;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--app-text-subtle);
     margin-bottom: 0.25rem;
   }
 
   .history-details {
     font-size: 0.8125rem;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--app-text-muted);
     margin-top: 0.5rem;
     padding-top: 0.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid var(--app-border);
     word-break: break-word;
   }
 }
@@ -798,7 +801,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.8);
+  background: color-mix(in srgb, var(--app-bg) 82%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -806,8 +809,8 @@
 }
 
 .modal-content {
-  background: #1a1a1a;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
   border-radius: 12px;
   max-width: 500px;
   width: 90%;
@@ -820,26 +823,26 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--app-border);
 
   h3 {
     margin: 0;
     font-size: 1.125rem;
-    color: #ffffff;
+    color: var(--app-text);
   }
 }
 
 .modal-close {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--app-text-muted);
   font-size: 1.5rem;
   cursor: pointer;
   padding: 0;
   line-height: 1;
 
   &:hover {
-    color: #ffffff;
+    color: var(--app-text);
   }
 }
 
@@ -853,20 +856,20 @@
       display: block;
       margin-bottom: 0.5rem;
       font-size: 0.875rem;
-      color: rgba(255, 255, 255, 0.8);
+      color: var(--app-text);
     }
 
     .form-control {
       width: 100%;
       padding: 0.75rem;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: var(--app-control-bg);
+      border: 1px solid var(--app-control-border);
       border-radius: 8px;
-      color: #ffffff;
+      color: var(--app-text);
       font-size: 0.9375rem;
 
       &::placeholder {
-        color: rgba(255, 255, 255, 0.4);
+        color: var(--app-text-subtle);
       }
 
       &:focus {
@@ -884,7 +887,7 @@
 
 .notification-hint {
   font-size: 0.8125rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--app-text-subtle);
   margin: 0;
 }
 
@@ -893,15 +896,17 @@
   justify-content: flex-end;
   gap: 0.75rem;
   padding: 1rem 1.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--app-border);
 }
 
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--app-control-hover);
+  color: var(--app-text);
+  border: 1px solid var(--app-control-border);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: var(--app-control-hover);
   }
 }
+
+

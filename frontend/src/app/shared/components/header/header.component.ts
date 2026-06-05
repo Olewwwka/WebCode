@@ -5,6 +5,7 @@ import { AuthService } from '../../../features/auth/services/auth.service';
 import { NotificationsComponent } from '../../../features/main/components/notifications/notifications.component';
 import { UploadService } from '../../services/upload.service';
 import { SubscriptionService } from '../../../features/main/services/subscription.service';
+import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-header',
@@ -17,10 +18,12 @@ export class HeaderComponent implements OnInit {
   private authService = inject(AuthService);
   private uploadService = inject(UploadService);
   private subscriptionService = inject(SubscriptionService);
+  private themeService = inject(ThemeService);
   
   currentUser = this.authService.currentUser;
   isAuthenticated = this.authService.isAuthenticated;
   currentTier = this.subscriptionService.currentTier;
+  currentTheme = this.themeService.currentTheme;
   
   isAdmin = computed(() => this.currentUser()?.role === 'Admin');
 
@@ -36,6 +39,10 @@ export class HeaderComponent implements OnInit {
 
   logout(): void {
     this.authService.logout();
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggleTheme();
   }
 
   getInitials(): string {

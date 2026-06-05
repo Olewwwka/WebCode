@@ -45,9 +45,7 @@ export class NotificationSignalRService {
 
     this.hubConnection = new signalR.HubConnectionBuilder()
       .withUrl('http://localhost:5000/hubs/notifications', {
-        accessTokenFactory: () => token,
-        skipNegotiation: true,
-        transport: signalR.HttpTransportType.WebSockets
+        accessTokenFactory: () => token
       })
       .withAutomaticReconnect()
       .build();
@@ -63,6 +61,10 @@ export class NotificationSignalRService {
 
     this.hubConnection.onreconnected(() => {
       this.isConnected.set(true);
+    });
+
+    this.hubConnection.onclose(() => {
+      this.isConnected.set(false);
     });
 
     try {

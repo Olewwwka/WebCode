@@ -1,5 +1,7 @@
 using ChatService.DAL.Entities;
 using ChatService.DAL.Persistence.Repositories;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shared.Contracts.Events;
 using Shared.Infrastructure.Messaging;
 
@@ -10,18 +12,21 @@ public class ChatApplicationService : IChatApplicationService
     private readonly IConversationRepository _conversations;
     private readonly IParticipantRepository _participants;
     private readonly IMessageRepository _messages;
-    private readonly IEventPublisher _eventPublisher;
+    private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger<ChatApplicationService> _logger;
 
     public ChatApplicationService(
         IConversationRepository conversations,
         IParticipantRepository participants,
         IMessageRepository messages,
-        IEventPublisher eventPublisher)
+        IServiceProvider serviceProvider,
+        ILogger<ChatApplicationService> logger)
     {
         _conversations = conversations;
         _participants = participants;
         _messages = messages;
-        _eventPublisher = eventPublisher;
+        _serviceProvider = serviceProvider;
+        _logger = logger;
     }
 
     public async Task<Conversation> EnsureProjectChatAsync(Guid projectId, IEnumerable<Guid> participantIds, CancellationToken cancellationToken)
@@ -50,7 +55,7 @@ public class ChatApplicationService : IChatApplicationService
 
             await _conversations.AddAsync(conversation, cancellationToken);
 
-            await _eventPublisher.PublishAsync(new ChatCreatedEvent
+            await PublishSafelyAsync(new ChatCreatedEvent
             {
                 ChatId = conversation.Id,
                 ChatType = "project",
@@ -112,7 +117,7 @@ public class ChatApplicationService : IChatApplicationService
 
         await _conversations.AddAsync(conversation, cancellationToken);
 
-        await _eventPublisher.PublishAsync(new DirectChatCreatedEvent
+        await PublishSafelyAsync(new DirectChatCreatedEvent
         {
             ChatId = conversation.Id,
             UserAId = userId,
@@ -144,7 +149,7 @@ public class ChatApplicationService : IChatApplicationService
 
         await _messages.AddAsync(message, cancellationToken);
 
-        await _eventPublisher.PublishAsync(new ChatMessageSentEvent
+        await PublishSafelyAsync(new ChatMessageSentEvent
         {
             ChatId = chatId,
             MessageId = message.Id,
@@ -177,7 +182,7 @@ public class ChatApplicationService : IChatApplicationService
         participant.LastReadAt = readAt;
         await _participants.SaveChangesAsync(cancellationToken);
 
-        await _eventPublisher.PublishAsync(new ChatMessageReadEvent
+        await PublishSafelyAsync(new ChatMessageReadEvent
         {
             ChatId = chatId,
             MessageId = Guid.Empty,
@@ -197,12 +202,28 @@ public class ChatApplicationService : IChatApplicationService
 
         await _participants.SaveChangesAsync(cancellationToken);
 
-        await _eventPublisher.PublishAsync(new ChatPresenceChangedEvent
+        await PublishSafelyAsync(new ChatPresenceChangedEvent
         {
             UserId = userId,
             IsOnline = isOnline,
             LastSeenAt = lastSeenAt,
             ChangedAt = DateTime.UtcNow
         }, cancellationToken);
+    }
+
+    private async Task PublishSafelyAsync(IEvent @event, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var eventPublisher = _serviceProvider.GetRequiredService<IEventPublisher>();
+            await eventPublisher.PublishAsync(@event, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to publish chat event {EventType}. Continuing without broker delivery.",
+                @event.EventType);
+        }
     }
 }

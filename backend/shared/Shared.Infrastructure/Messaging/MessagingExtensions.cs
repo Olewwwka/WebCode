@@ -13,8 +13,12 @@ public static class MessagingExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.Configure<RabbitMQOptions>(
-            configuration.GetSection(RabbitMQOptions.SectionName));
+        var rabbitSection = configuration is IConfigurationSection section &&
+                            string.Equals(section.Key, RabbitMQOptions.SectionName, StringComparison.OrdinalIgnoreCase)
+            ? section
+            : configuration.GetSection(RabbitMQOptions.SectionName);
+
+        services.Configure<RabbitMQOptions>(rabbitSection);
 
         services.AddSingleton<IEventPublisher, RabbitMQEventPublisher>();
 

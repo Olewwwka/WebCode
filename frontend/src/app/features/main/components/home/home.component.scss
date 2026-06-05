@@ -2,11 +2,14 @@
     min-height: calc(100vh - 60px);
     display: flex;
     position: relative;
-    background-color: #000000;
-    color: #ffffff;
+    background-color: var(--app-bg);
+    color: var(--app-text);
     padding: 2rem;
     padding-left: 340px;
     padding-right: 340px;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
   }
   
   .home-content {
@@ -30,7 +33,7 @@
   
   p {
     font-size: 1.25rem;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--app-text-muted);
     margin-bottom: 2rem;
     text-align: center;
   }
@@ -45,9 +48,9 @@
     align-items: center;
     gap: 0.75rem;
     padding: 1rem 2rem;
-    background: #ffffff;
-    color: #000000;
-    border: none;
+    background: var(--app-text);
+    color: var(--app-bg);
+    border: 1px solid var(--app-control-border);
     border-radius: 8px;
     font-size: 1rem;
     font-weight: 600;
@@ -56,9 +59,10 @@
     box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
 
     &:hover {
-      background: rgba(255, 255, 255, 0.9);
+      background: var(--app-accent);
+      color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);
+      box-shadow: 0 6px 16px var(--app-shadow);
     }
 
     &:active {
@@ -86,7 +90,7 @@
   .loading {
     text-align: center;
     padding: 2rem;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--app-text-muted);
   }
 
   .projects-grid {
@@ -97,8 +101,8 @@
   }
 
   .project-card {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--app-control-bg);
+    border: 1px solid var(--app-border);
     border-radius: 12px;
     padding: 1.5rem;
     cursor: pointer;
@@ -106,10 +110,10 @@
     backdrop-filter: blur(10px);
 
     &:hover {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.2);
+      background: var(--app-control-hover);
+      border-color: var(--app-control-border);
       transform: translateY(-4px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 8px 24px var(--app-shadow);
     }
   }
 
@@ -134,7 +138,7 @@
     border-radius: 6px;
     font-size: 0.875rem;
     font-weight: 500;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--app-control-hover);
     white-space: nowrap;
 
     &.owner {
@@ -144,7 +148,7 @@
   }
 
   .project-description {
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--app-text-muted);
     margin: 1rem 0;
     line-height: 1.5;
     display: -webkit-box;
@@ -155,7 +159,7 @@
 
     &.empty {
       font-style: italic;
-      color: rgba(255, 255, 255, 0.4);
+      color: var(--app-text-subtle);
     }
   }
 
@@ -164,7 +168,7 @@
     gap: 1.5rem;
     margin-top: 1rem;
     padding-top: 1rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid var(--app-border);
   }
 
   .info-item {
@@ -175,7 +179,7 @@
 
   .info-label {
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--app-text-subtle);
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
@@ -183,7 +187,7 @@
   .info-value {
     font-size: 1rem;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.9);
+    color: var(--app-text);
 
     &.public {
       color: #4ade80;
@@ -197,7 +201,7 @@
   .no-projects {
     text-align: center;
     padding: 3rem 1rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--app-text-muted);
 
     p {
       margin: 0.5rem 0;
@@ -205,6 +209,6 @@
 
     .hint {
       font-size: 0.9rem;
-      color: rgba(255, 255, 255, 0.4);
+      color: var(--app-text-subtle);
     }
   }

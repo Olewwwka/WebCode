@@ -17,7 +17,7 @@ namespace ProjectService.API.Extensions
             {
                 options.UseNpgsql(connectionString, npgsqlOptions =>
                 {
-
+                    npgsqlOptions.MigrationsAssembly(typeof(ProjectServiceDbContext).Assembly.FullName);
                 });
 
                 if (environment.IsDevelopment())

@@ -130,7 +130,7 @@
 
 .logs-output {
   flex: 1;
-  background: #1e1e1e;
+  background: var(--app-surface);
   color: #d4d4d4;
   padding: 1rem;
   border-radius: 4px;
@@ -230,4 +230,5 @@
     }
   }
 }
+
 

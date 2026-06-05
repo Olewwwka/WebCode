@@ -15,6 +15,7 @@ export class FriendsSignalRService {
   requestAccepted$ = new Subject<{ userId: string }>();
   requestDeclined$ = new Subject<{ userId: string }>();
   friendRemoved$ = new Subject<{ userId: string }>();
+  outgoingRequestCreated$ = new Subject<{ userId: string }>();
 
   async connect(): Promise<void> {
     if (this.connected()) return;
@@ -60,5 +61,9 @@ export class FriendsSignalRService {
       await this.hubConnection.stop();
     }
     this.connected.set(false);
+  }
+
+  notifyOutgoingRequestCreated(userId: string): void {
+    this.outgoingRequestCreated$.next({ userId });
   }
 }
